@@ -1,10 +1,10 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.Web.Mvc;
 
 namespace ParkingAreaManagementSystem.Controllers
 {
     public class EntryExitController : Controller
     {
-        public IActionResult Index()
+        public ActionResult Index()
         {
             return View();
         }
