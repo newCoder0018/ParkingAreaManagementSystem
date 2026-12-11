@@ -1,30 +1,47 @@
 ﻿using System;
-using System.Collections.Generic;
+using System.Data.Entity;
 using System.Linq;
-using System.Web;
 using System.Web.Mvc;
+using ParkingAreaManagementSystem.Models;
 
 namespace ParkingAreaManagementSystem.Controllers
 {
     public class HomeController : Controller
     {
+        private AppDbContext db = new AppDbContext();
+
+        // GET: Home/Index (Dashboard Statistics)
         public ActionResult Index()
         {
+            if (Session["UserId"] == null)
+                return RedirectToAction("Login", "Account");
+
+            int totalSpots = db.ParkingSpots.Count();
+            int occupiedSpots = db.ParkingSpots.Count(s => s.IsOccupied);
+            int availableSpots = totalSpots - occupiedSpots;
+
+            ViewBag.TotalFloors = db.Floors.Count();
+            ViewBag.TotalVehicles = db.Vehicles.Count();
+            ViewBag.TotalSpots = totalSpots;
+            ViewBag.OccupiedSpots = occupiedSpots;
+            ViewBag.AvailableSpots = availableSpots;
+            ViewBag.ActiveParkings = db.EntryExits.Count(e => !e.IsCompleted);
+
+            ViewBag.TodayRevenue = db.EntryExits
+                .Where(e => e.IsCompleted && e.ExitTime.HasValue &&
+                            DbFunctions.TruncateTime(e.ExitTime) == DbFunctions.TruncateTime(DateTime.Now))
+                .Sum(e => (decimal?)e.TotalFee) ?? 0;
+
             return View();
         }
 
-        public ActionResult About()
+        protected override void Dispose(bool disposing)
         {
-            ViewBag.Message = "Your application description page.";
-
-            return View();
-        }
-
-        public ActionResult Contact()
-        {
-            ViewBag.Message = "Your contact page.";
-
-            return View();
+            if (disposing)
+            {
+                db.Dispose();
+            }
+            base.Dispose(disposing);
         }
     }
 }

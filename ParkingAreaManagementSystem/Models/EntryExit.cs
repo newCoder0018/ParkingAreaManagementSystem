@@ -1,5 +1,6 @@
 ﻿using System;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace ParkingAreaManagementSystem.Models
 {
@@ -9,8 +10,9 @@ namespace ParkingAreaManagementSystem.Models
         public int EntryExitId { get; set; }
 
         [Required]
+        [ForeignKey("Vehicle")]
         public int VehicleId { get; set; }
-        // public virtual Vehicle Vehicle { get; set; }
+        public virtual Vehicle Vehicle { get; set; }
 
         [Required]
         public int SpotId { get; set; }
