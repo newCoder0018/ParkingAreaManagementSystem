@@ -12,7 +12,7 @@ namespace ParkingAreaManagementSystem.Models
         [StringLength(15,ErrorMessage ="License plate cannot exceed 15 characters.")]
         public string LicensePlate { get; set; }
 
-        [Display(Name ="Ownner Name")]
+        [Display(Name ="Owner Name")]
         [Required(ErrorMessage ="Owner Name is required.")]
         [StringLength(30,ErrorMessage ="Owner name cannot exceed 30 character")]
         public string OwnerName { get; set; }

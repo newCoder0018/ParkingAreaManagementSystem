@@ -12,7 +12,7 @@ namespace ParkingAreaManagementSystem.Models
         [Display(Name = "Vehicle")]
         [Required(ErrorMessage = "Vehicle Selection is required.")]
         public int VehicleId { get; set; }
-        public Vehicle Vehicle { get; set; }
+        public virtual Vehicle Vehicle { get; set; }
 
         [Display(Name = "Subscription Model")]
         [Required(ErrorMessage = "Please select a plan.")]
@@ -32,8 +32,8 @@ namespace ParkingAreaManagementSystem.Models
         [Range(1,500000,ErrorMessage ="Price Must be between 1 and 500.000")]
         public decimal Price { get; set; }
 
-        [Display(Name ="Active Status")]
-        public bool IsActive { get; set; }
+        [Display(Name = "Status")]
+        public string Status { get; set; }
 
 
     }
