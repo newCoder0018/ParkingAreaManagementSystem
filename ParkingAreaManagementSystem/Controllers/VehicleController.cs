@@ -2,7 +2,7 @@
 using System.Data.Entity; 
 using ParkingAreaManagementSystem.Models;
 using System.Web.Mvc;
-using System.Runtime.Remoting.Messaging;
+
 
 
 namespace ParkingAreaManagementSystem.Controllers
@@ -97,7 +97,7 @@ namespace ParkingAreaManagementSystem.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult Delete(int id)
         {
-            if (Session["UserId"] == null)
+            if (Session["UserID"] == null)
             {
                 return RedirectToAction("Login", "Account");
 

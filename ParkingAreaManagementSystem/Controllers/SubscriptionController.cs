@@ -16,10 +16,10 @@ namespace ParkingAreaManagementSystem.Controllers
             }
 
             var subscriptions = db.Subscriptions.Include(s => s.Vehicle).ToList();
-            //öğrenn
+           
             ViewBag.ActiveCount = subscriptions.Count(s => s.Status == "Active");
             ViewBag.ExpiredCount = subscriptions.Count(s => s.Status == "Expired");
-            ///öğren
+          
             return View(subscriptions);
         }
 
@@ -31,7 +31,7 @@ namespace ParkingAreaManagementSystem.Controllers
                 return RedirectToAction("Login", "Account");
             }
 
-            ViewBag.VehicleId = new SelectList(db.Vehicles, "Id", "License");
+            ViewBag.VehicleId = new SelectList(db.Vehicles, "Id", "LicensePlate");
             return View();
 
         }
