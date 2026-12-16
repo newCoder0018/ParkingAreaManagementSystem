@@ -20,7 +20,6 @@ namespace ParkingAreaManagementSystem.Controllers
             return Session["UserRole"] != null && Session["UserRole"].ToString() == "Admin";
         }
 
-        // GET: EntryExit (Lists all entry/exit records)
         public ActionResult Index()
         {
             if (!IsLoggedIn())
@@ -37,7 +36,6 @@ namespace ParkingAreaManagementSystem.Controllers
             return View(records);
         }
 
-        // GET: EntryExit/Create (Vehicle Entry Form)
         [HttpGet]
         public ActionResult Create()
         {
@@ -54,7 +52,6 @@ namespace ParkingAreaManagementSystem.Controllers
             return View();
         }
 
-        // POST: EntryExit/Create (Starts parking & marks spot as Occupied)
         [HttpPost]
         [ValidateAntiForgeryToken]
         public ActionResult Create(EntryExit entryExit)
@@ -98,7 +95,6 @@ namespace ParkingAreaManagementSystem.Controllers
             return View(entryExit);
         }
 
-        // POST: EntryExit/Exit/5 (Completes exit, calculates fee & frees parking spot)
         [HttpPost]
         [ValidateAntiForgeryToken]
         public ActionResult Exit(int id)
@@ -141,7 +137,6 @@ namespace ParkingAreaManagementSystem.Controllers
             return RedirectToAction("Index");
         }
 
-        // POST: EntryExit/Delete/5
         [HttpPost]
         [ValidateAntiForgeryToken]
         public ActionResult Delete(int id)

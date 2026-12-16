@@ -10,7 +10,6 @@ namespace ParkingAreaManagementSystem.Controllers
     {
         private AppDbContext db = new AppDbContext();
 
-        // GET: Home/Index (Dashboard Statistics)
         public ActionResult Index()
         {
             if (Session["UserId"] == null)

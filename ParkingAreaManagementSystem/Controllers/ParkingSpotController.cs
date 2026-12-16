@@ -19,7 +19,6 @@ namespace ParkingAreaManagementSystem.Controllers
             return Session["UserRole"] != null && Session["UserRole"].ToString() == "Admin";
         }
 
-        // GET: ParkingSpot
         public ActionResult Index(int? floorId)
         {
             if (!IsLoggedIn())
@@ -36,7 +35,6 @@ namespace ParkingAreaManagementSystem.Controllers
             return View(query.ToList());
         }
 
-        // GET: ParkingSpot/Create
         [HttpGet]
         public ActionResult Create()
         {
@@ -47,7 +45,6 @@ namespace ParkingAreaManagementSystem.Controllers
             return View();
         }
 
-        // POST: ParkingSpot/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
         public ActionResult Create(ParkingSpot spot)
@@ -77,7 +74,6 @@ namespace ParkingAreaManagementSystem.Controllers
             return View(spot);
         }
 
-        // GET: ParkingSpot/Edit/5
         [HttpGet]
         public ActionResult Edit(int id)
         {
@@ -92,7 +88,6 @@ namespace ParkingAreaManagementSystem.Controllers
             return View(spot);
         }
 
-        // POST: ParkingSpot/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
         public ActionResult Edit(ParkingSpot spot)
@@ -112,7 +107,6 @@ namespace ParkingAreaManagementSystem.Controllers
             return View(spot);
         }
 
-        // POST: ParkingSpot/Delete/5
         [HttpPost]
         [ValidateAntiForgeryToken]
         public ActionResult Delete(int id)
