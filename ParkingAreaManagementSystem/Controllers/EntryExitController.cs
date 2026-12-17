@@ -17,7 +17,7 @@ namespace ParkingAreaManagementSystem.Controllers
 
         private bool IsAdmin()
         {
-            return Session["Role"] != null && Session["Role"].ToString() == "Admin";
+            return Session["UserRole"] != null && Session["UserRole"].ToString() == "Admin";
         }
 
         public ActionResult Index()

@@ -64,6 +64,17 @@ namespace ParkingAreaManagementSystem.Controllers
             if (!IsAdmin())
                 return RedirectToAction("Login", "Account");
 
+            if (string.IsNullOrWhiteSpace(floor.FloorName))
+                ModelState.AddModelError("FloorName", "Floor name is required.");
+            else if (floor.FloorName.Length > 50)
+                ModelState.AddModelError("FloorName", "Floor name cannot exceed 50 characters.");
+
+            if (floor.Capacity < 1 || floor.Capacity > 500)
+                ModelState.AddModelError("Capacity", "Capacity must be between 1 and 500.");
+
+            if (floor.Description != null && floor.Description.Length > 200)
+                ModelState.AddModelError("Description", "Description cannot exceed 200 characters.");
+
             if (ModelState.IsValid)
             {
                 db.Floors.Add(floor);
@@ -94,6 +105,17 @@ namespace ParkingAreaManagementSystem.Controllers
         {
             if (!IsAdmin())
                 return RedirectToAction("Login", "Account");
+
+            if (string.IsNullOrWhiteSpace(floor.FloorName))
+                ModelState.AddModelError("FloorName", "Floor name is required.");
+            else if (floor.FloorName.Length > 50)
+                ModelState.AddModelError("FloorName", "Floor name cannot exceed 50 characters.");
+
+            if (floor.Capacity < 1 || floor.Capacity > 500)
+                ModelState.AddModelError("Capacity", "Capacity must be between 1 and 500.");
+
+            if (floor.Description != null && floor.Description.Length > 200)
+                ModelState.AddModelError("Description", "Description cannot exceed 200 characters.");
 
             if (ModelState.IsValid)
             {
