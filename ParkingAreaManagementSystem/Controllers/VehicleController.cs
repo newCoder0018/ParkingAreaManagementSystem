@@ -14,6 +14,8 @@ namespace ParkingAreaManagementSystem.Controllers
         public ActionResult Index()
         {
 
+          
+
             if (Session["UserID"] == null)
             {
                 return RedirectToAction("Login","Account");

@@ -12,10 +12,12 @@ namespace ParkingAreaManagementSystem.Controllers
         private AppDbContext db = new AppDbContext();
 
 
+
         // GET: Default
         [HttpGet]
         public ActionResult Login()
         {
+
             return View();
         }
 
