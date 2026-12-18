@@ -26,15 +26,36 @@
 }
 
 <div class="table-card mb-4">
-    <h6 class="fw-bold mb-3">Hızlı Görünüm</h6>
-    <div class="row g-2">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h6 class="fw-bold mb-0">Hızlı Görünüm</h6>
+        <div class="d-flex gap-2">
+            <select id="quickStatusFilter" class="form-select form-select-sm" style="width: auto;" onchange="updateQuickView()">
+                <option value="all">Tümü</option>
+                <option value="available">Sadece Boş</option>
+                <option value="occupied">Sadece Dolu</option>
+                <option value="reserved">Abonelik Özel</option>
+            </select>
+            <select id="quickSort" class="form-select form-select-sm" style="width: auto;" onchange="updateQuickView()">
+                <option value="emptyFirst">Boşlar Önce (A-Z)</option>
+                <option value="alpha">Alfabetik (A-Z)</option>
+            </select>
+        </div>
+    </div>
+
+    <div id="quickViewContainer" class="d-flex flex-nowrap gap-2 pb-2" style="overflow-x: auto;">
         @if (Model != null && Model.Any())
         {
-            foreach (var item in Model)
+            foreach (var item in Model.OrderBy(x => x.IsOccupied).ThenBy(x => x.SpotCode))
             {
+                var statusKey = item.IsOccupied ? "occupied" : (item.SpotType == "Abonelik Özel" ? "reserved" : "available");
                 var boxClass = item.IsOccupied ? "spot-occupied" : (item.SpotType == "Abonelik Özel" ? "spot-reserved" : "spot-available");
                 var statusText = item.IsOccupied ? "Dolu" : (item.SpotType == "Abonelik Özel" ? "Abonelik" : "Boş");
-                <div class="col-6 col-md-2">
+
+                <div class="quick-spot-item"
+                     style="flex: 0 0 calc((100% - 2.5rem) / 6); min-width: 140px;"
+                     data-code="@item.SpotCode"
+                     data-occupied="@(item.IsOccupied ? "1" : "0")"
+                     data-status="@statusKey">
                     <div class="spot-box @boxClass">
                         @item.SpotCode<br>
                         <small>@statusText</small>
@@ -44,7 +65,7 @@
         }
         else
         {
-            <div class="col-12 text-muted small">Henüz kayıtlı park alanı yok.</div>
+            <div class="text-muted small">Henüz kayıtlı park alanı yok.</div>
         }
     </div>
 </div>
@@ -231,5 +252,26 @@
                 document.getElementById('editIsOccupied').checked = (this.dataset.occupied === 'true');
             });
         });
+
+        function updateQuickView() {
+            var filter = document.getElementById('quickStatusFilter').value;
+            var sort = document.getElementById('quickSort').value;
+            var container = document.getElementById('quickViewContainer');
+            var items = Array.from(container.querySelectorAll('.quick-spot-item'));
+
+            items.sort(function (a, b) {
+                if (sort === 'emptyFirst') {
+                    var occDiff = Number(a.dataset.occupied) - Number(b.dataset.occupied);
+                    if (occDiff !== 0) return occDiff;
+                }
+                return a.dataset.code.localeCompare(b.dataset.code, 'tr');
+            });
+
+            items.forEach(function (item) {
+                var show = (filter === 'all' || item.dataset.status === filter);
+                item.style.display = show ? '' : 'none';
+                container.appendChild(item);
+            });
+        }
     </script>
 }

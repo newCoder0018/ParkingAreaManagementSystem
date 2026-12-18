@@ -16,7 +16,7 @@ namespace ParkingAreaManagementSystem.Controllers
 
         private bool IsAdmin()
         {
-            return Session["Role"] != null && Session["Role"].ToString() == "Admin";
+            return Session["UserRole"] != null && Session["UserRole"].ToString() == "Admin";
         }
 
         public ActionResult Index(int? floorId)
@@ -52,7 +52,11 @@ namespace ParkingAreaManagementSystem.Controllers
                 .Include(f => f.ParkingSpots)
                 .FirstOrDefault(f => f.FloorId == spot.FloorId);
 
-            if (floor != null && floor.ParkingSpots.Count >= floor.Capacity)
+            if (floor == null)
+            {
+                ModelState.AddModelError("FloorId", "Selected floor was not found.");
+            }
+            else if (floor.ParkingSpots.Count >= floor.Capacity)
             {
                 TempData["Error"] = $"Seçilen kat ({floor.FloorName}) maksimum kapasitesine ({floor.Capacity}) ulaşmış.";
                 return RedirectToAction("Index");
@@ -85,6 +89,16 @@ namespace ParkingAreaManagementSystem.Controllers
             }
 
             spot.SpotCode = spot.SpotCode.Trim().ToUpper();
+
+            if (string.IsNullOrWhiteSpace(spot.SpotCode))
+                ModelState.AddModelError("SpotCode", "Spot code is required.");
+            else if (spot.SpotCode.Length > 20)
+                ModelState.AddModelError("SpotCode", "Spot code cannot exceed 20 characters.");
+
+            if (string.IsNullOrWhiteSpace(spot.SpotType))
+                ModelState.AddModelError("SpotType", "Spot type is required.");
+            else if (spot.SpotType.Length > 30)
+                ModelState.AddModelError("SpotType", "Spot type cannot exceed 30 characters.");
 
             if (ModelState.IsValid)
             {

@@ -1,7 +1,9 @@
-﻿using System.Linq;
-using System.Data.Entity;
-using ParkingAreaManagementSystem.Models;
+﻿using System.Data.Entity;
+using System.Globalization;
+using System.Linq;
+using System.Text.RegularExpressions;
 using System.Web.Mvc;
+using ParkingAreaManagementSystem.Models;
 
 namespace ParkingAreaManagementSystem.Controllers
 {
@@ -45,7 +47,7 @@ namespace ParkingAreaManagementSystem.Controllers
 
             if (!BilgilerGecerliMi(vehicle))
             {
-                TempData["Error"] = "Lütfen geçerli bir plaka, isim (en az 3 harf) ve 11 haneli telefon (05...) girin.";
+                TempData["Error"] = "Lütfen geçerli bir plaka (örn: 34 ABC 123), isim (en az 3 harf) ve 11 haneli telefon (05...) girin.";
                 return RedirectToAction("Index");
             }
 
@@ -91,7 +93,7 @@ namespace ParkingAreaManagementSystem.Controllers
 
             if (!BilgilerGecerliMi(vehicle))
             {
-                TempData["Error"] = "Lütfen geçerli bir plaka, isim (en az 3 harf) ve 11 haneli telefon (05...) girin.";
+                TempData["Error"] = "Lütfen geçerli bir plaka (örn: 34 ABC 123), isim (en az 3 harf) ve 11 haneli telefon (05...) girin.";
                 return RedirectToAction("Index");
             }
 
@@ -128,22 +130,32 @@ namespace ParkingAreaManagementSystem.Controllers
             return RedirectToAction("Index");
         }
 
-        // Tekrar etmemesi için ortak kontrol metodu
+        // Ortak kontrol ve otomatik formatlama metodu
         private bool BilgilerGecerliMi(Vehicle v)
         {
             if (v == null) return false;
 
-            string plate = (v.LicensePlate ?? "").Trim().ToUpper();
-            string owner = (v.OwnerName ?? "").Trim();
-            string phone = (v.PhoneNumber ?? "").Replace(" ", "").Trim();
+            var trCulture = new CultureInfo("tr-TR");
 
-            if (plate.Length < 5) return false;
-            if (owner.Length < 3) return false;
-            if (phone.Length != 11 || !phone.StartsWith("05")) return false;
+            // Plaka: 34 ABC 123
+            string rawPlate = Regex.Replace((v.LicensePlate ?? "").ToUpperInvariant(), @"[^0-9A-Z]", "");
+            var plateMatch = Regex.Match(rawPlate, @"^([0-9]{2})([A-Z]{1,3})([0-9]{2,4})$");
+            if (!plateMatch.Success) return false;
+            string formattedPlate = $"{plateMatch.Groups[1].Value} {plateMatch.Groups[2].Value} {plateMatch.Groups[3].Value}";
 
-            v.LicensePlate = plate;
-            v.OwnerName = owner;
-            v.PhoneNumber = phone;
+            // Araç Sahibi: İlk harfler büyük (Türkçe uyumlu)
+            string cleanOwner = Regex.Replace((v.OwnerName ?? "").Trim(), @"\s+", " ");
+            if (cleanOwner.Length < 3) return false;
+            string formattedOwner = trCulture.TextInfo.ToTitleCase(cleanOwner.ToLower(trCulture));
+
+            // Telefon: 0555 111 22 33
+            string digits = Regex.Replace(v.PhoneNumber ?? "", @"\D", "");
+            if (digits.Length != 11 || !digits.StartsWith("05")) return false;
+            string formattedPhone = $"{digits.Substring(0, 4)} {digits.Substring(4, 3)} {digits.Substring(7, 2)} {digits.Substring(9, 2)}";
+
+            v.LicensePlate = formattedPlate;
+            v.OwnerName = formattedOwner;
+            v.PhoneNumber = formattedPhone;
             return true;
         }
     }
