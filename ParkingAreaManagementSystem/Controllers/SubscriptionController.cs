@@ -16,23 +16,23 @@ namespace ParkingAreaManagementSystem.Controllers
 
         private bool IsAdmin()
         {
-            return Session["Role"]?.ToString() == "Admin";
+            if (Session["Role"] != null && Session["Role"].ToString() == "Admin")
+                return true;
+
+            return false;
         }
 
-        // Paket türüne göre sabit fiyat döndürür
+        // Paket türüne göre sabit fiyat döndürür (UserController ile aynı)
         private decimal GetPlanPrice(string planType)
         {
-            switch (planType)
-            {
-                case "Aylık":
-                    return 900;
-                case "3 Aylık":
-                    return 2500;
-                case "Yıllık":
-                    return 8000;
-                default:
-                    return 0;
-            }
+            if (planType == "Haftalık")
+                return 100;
+            else if (planType == "Aylık")
+                return 300;
+            else if (planType == "Yıllık")
+                return 3000;
+            else
+                return 0;
         }
 
         // Listeleme

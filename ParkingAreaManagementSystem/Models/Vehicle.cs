@@ -4,7 +4,7 @@
 //
 //     Manual changes to this file may cause unexpected behavior in your application.
 //     Manual changes to this file will be overwritten if the code is regenerated.
-// </autao-generated>
+// </auto-generated>
 //------------------------------------------------------------------------------
 
 namespace ParkingAreaManagementSystem.Models

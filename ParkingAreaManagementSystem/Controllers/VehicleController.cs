@@ -1,7 +1,5 @@
 ﻿using System.Data.Entity;
-using System.Globalization;
 using System.Linq;
-using System.Text.RegularExpressions;
 using System.Web.Mvc;
 using ParkingAreaManagementSystem.Models;
 
@@ -10,6 +8,15 @@ namespace ParkingAreaManagementSystem.Controllers
     public class VehicleController : Controller
     {
         private AppDbContext db = new AppDbContext();
+
+        // Admin kontrolü için yardımcı metot
+        private bool IsAdmin()
+        {
+            if (Session["Role"] != null && Session["Role"].ToString() == "Admin")
+                return true;
+
+            return false;
+        }
 
         // Listeleme
         public ActionResult Index()
@@ -39,7 +46,7 @@ namespace ParkingAreaManagementSystem.Controllers
             if (Session["UserID"] == null)
                 return RedirectToAction("Login", "Account");
 
-            if (Session["Role"]?.ToString() != "Admin")
+            if (!IsAdmin())
             {
                 TempData["Error"] = "Bu işlem için yönetici yetkisi gereklidir.";
                 return RedirectToAction("Index");
@@ -47,7 +54,7 @@ namespace ParkingAreaManagementSystem.Controllers
 
             if (!BilgilerGecerliMi(vehicle))
             {
-                TempData["Error"] = "Lütfen geçerli bir plaka (örn: 34 ABC 123), isim (en az 3 harf) ve 11 haneli telefon (05...) girin.";
+                TempData["Error"] = "Lütfen geçerli bir plaka, isim (en az 3 harf) ve 11 haneli telefon (05...) girin.";
                 return RedirectToAction("Index");
             }
 
@@ -85,7 +92,7 @@ namespace ParkingAreaManagementSystem.Controllers
             if (Session["UserID"] == null)
                 return RedirectToAction("Login", "Account");
 
-            if (Session["Role"]?.ToString() != "Admin")
+            if (!IsAdmin())
             {
                 TempData["Error"] = "Bu işlem için yönetici yetkisi gereklidir.";
                 return RedirectToAction("Index");
@@ -93,7 +100,7 @@ namespace ParkingAreaManagementSystem.Controllers
 
             if (!BilgilerGecerliMi(vehicle))
             {
-                TempData["Error"] = "Lütfen geçerli bir plaka (örn: 34 ABC 123), isim (en az 3 harf) ve 11 haneli telefon (05...) girin.";
+                TempData["Error"] = "Lütfen geçerli bir plaka, isim (en az 3 harf) ve 11 haneli telefon (05...) girin.";
                 return RedirectToAction("Index");
             }
 
@@ -114,7 +121,7 @@ namespace ParkingAreaManagementSystem.Controllers
             if (Session["UserID"] == null)
                 return RedirectToAction("Login", "Account");
 
-            if (Session["Role"]?.ToString() != "Admin")
+            if (!IsAdmin())
             {
                 TempData["Error"] = "Bu işlem için yönetici yetkisi gereklidir.";
                 return RedirectToAction("Index");
@@ -130,32 +137,37 @@ namespace ParkingAreaManagementSystem.Controllers
             return RedirectToAction("Index");
         }
 
-        // Ortak kontrol ve otomatik formatlama metodu
+        // Sadeleştirilmiş kontrol metodu
         private bool BilgilerGecerliMi(Vehicle v)
         {
-            if (v == null) return false;
+            if (v == null)
+                return false;
 
-            var trCulture = new CultureInfo("tr-TR");
+            // Plaka kontrolü
+            if (string.IsNullOrWhiteSpace(v.LicensePlate))
+                return false;
 
-            // Plaka: 34 ABC 123
-            string rawPlate = Regex.Replace((v.LicensePlate ?? "").ToUpperInvariant(), @"[^0-9A-Z]", "");
-            var plateMatch = Regex.Match(rawPlate, @"^([0-9]{2})([A-Z]{1,3})([0-9]{2,4})$");
-            if (!plateMatch.Success) return false;
-            string formattedPlate = $"{plateMatch.Groups[1].Value} {plateMatch.Groups[2].Value} {plateMatch.Groups[3].Value}";
+            v.LicensePlate = v.LicensePlate.Trim().ToUpper();
+            if (v.LicensePlate.Length < 5)
+                return false;
 
-            // Araç Sahibi: İlk harfler büyük (Türkçe uyumlu)
-            string cleanOwner = Regex.Replace((v.OwnerName ?? "").Trim(), @"\s+", " ");
-            if (cleanOwner.Length < 3) return false;
-            string formattedOwner = trCulture.TextInfo.ToTitleCase(cleanOwner.ToLower(trCulture));
+            // İsim kontrolü (en az 3 karakter)
+            if (string.IsNullOrWhiteSpace(v.OwnerName))
+                return false;
 
-            // Telefon: 0555 111 22 33
-            string digits = Regex.Replace(v.PhoneNumber ?? "", @"\D", "");
-            if (digits.Length != 11 || !digits.StartsWith("05")) return false;
-            string formattedPhone = $"{digits.Substring(0, 4)} {digits.Substring(4, 3)} {digits.Substring(7, 2)} {digits.Substring(9, 2)}";
+            v.OwnerName = v.OwnerName.Trim();
+            if (v.OwnerName.Length < 3)
+                return false;
 
-            v.LicensePlate = formattedPlate;
-            v.OwnerName = formattedOwner;
-            v.PhoneNumber = formattedPhone;
+            // Telefon kontrolü (boşlukları temizle, 05 ile başlamalı ve 11 haneli olmalı)
+            if (string.IsNullOrWhiteSpace(v.PhoneNumber))
+                return false;
+
+            string phone = v.PhoneNumber.Replace(" ", "").Trim();
+            if (phone.Length != 11 || !phone.StartsWith("05"))
+                return false;
+
+            v.PhoneNumber = phone;
             return true;
         }
     }

@@ -134,6 +134,7 @@
     <Compile Include="Controllers\HomeController.cs" />
     <Compile Include="Controllers\ParkingSpotController.cs" />
     <Compile Include="Controllers\SubscriptionController.cs" />
+    <Compile Include="Controllers\UserController.cs" />
     <Compile Include="Controllers\VehicleController.cs" />
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>
@@ -253,6 +254,13 @@
     <Content Include="Views\Vehicle\Index.cshtml" />
     <Content Include="Views\Subscription\Index.cshtml" />
     <Content Include="Views\Floor\Index.cshtml" />
+    <Content Include="Views\Index.cshtml" />
+    <Content Include="Views\User\MyVehicles.cshtml" />
+    <Content Include="Views\User\MySubscriptions.cshtml" />
+    <Content Include="Views\User\AvailableSpots.cshtml" />
+    <Content Include="Views\User\Index.cshtml" />
+    <Content Include="Views\User\Payment.cshtml" />
+    <Content Include="Views\User\EditVehicle.cshtml" />
   </ItemGroup>
   <ItemGroup />
   <ItemGroup>
