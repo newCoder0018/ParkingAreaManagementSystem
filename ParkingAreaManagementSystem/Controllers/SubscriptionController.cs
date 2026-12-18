@@ -19,6 +19,22 @@ namespace ParkingAreaManagementSystem.Controllers
             return Session["Role"]?.ToString() == "Admin";
         }
 
+        // Paket türüne göre sabit fiyat döndürür
+        private decimal GetPlanPrice(string planType)
+        {
+            switch (planType)
+            {
+                case "Aylık":
+                    return 900;
+                case "3 Aylık":
+                    return 2500;
+                case "Yıllık":
+                    return 8000;
+                default:
+                    return 0;
+            }
+        }
+
         // Listeleme
         public ActionResult Index()
         {
@@ -45,9 +61,11 @@ namespace ParkingAreaManagementSystem.Controllers
                 return RedirectToAction("Index");
             }
 
+            subscription.Price = GetPlanPrice(subscription.PlanType);
+
             if (subscription.EndTime < subscription.StartTime || subscription.Price <= 0)
             {
-                TempData["Error"] = "Bitiş tarihi başlangıçtan önce olamaz ve fiyat 0'dan büyük olmalıdır.";
+                TempData["Error"] = "Bitiş tarihi başlangıçtan önce olamaz ve geçerli bir paket türü seçilmelidir.";
                 return RedirectToAction("Index");
             }
 
@@ -78,9 +96,11 @@ namespace ParkingAreaManagementSystem.Controllers
                 return RedirectToAction("Index");
             }
 
+            subscription.Price = GetPlanPrice(subscription.PlanType);
+
             if (subscription.EndTime < subscription.StartTime || subscription.Price <= 0)
             {
-                TempData["Error"] = "Bitiş tarihi başlangıçtan önce olamaz ve fiyat 0'dan büyük olmalıdır.";
+                TempData["Error"] = "Bitiş tarihi başlangıçtan önce olamaz ve geçerli bir paket türü seçilmelidir.";
                 return RedirectToAction("Index");
             }
 

@@ -130,7 +130,7 @@
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Paket Türü</label>
-                            <select name="PlanType" class="form-select" required>
+                            <select name="PlanType" id="addSubPlanType" class="form-select" required>
                                 <option value="Aylık">Aylık</option>
                                 <option value="3 Aylık">3 Aylık</option>
                                 <option value="Yıllık">Yıllık</option>
@@ -138,7 +138,7 @@
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Ücret (₺)</label>
-                            <input type="number" name="Price" class="form-control" min="1" step="0.01" placeholder="Örn: 900" required />
+                            <input type="number" name="Price" id="addSubPrice" class="form-control bg-light" value="900" readonly />
                         </div>
                         <div class="row">
                             <div class="col-md-6 mb-3">
@@ -193,7 +193,7 @@
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Ücret (₺)</label>
-                            <input type="number" name="Price" id="editSubPrice" class="form-control" min="1" step="0.01" required />
+                            <input type="number" name="Price" id="editSubPrice" class="form-control bg-light" readonly />
                         </div>
                         <div class="row">
                             <div class="col-md-6 mb-3">
@@ -225,12 +225,34 @@
 
 @section scripts {
     <script>
+        var planPrices = {
+            "Aylık": 900,
+            "3 Aylık": 2500,
+            "Yıllık": 8000
+        };
+
+        var addPlanSelect = document.getElementById('addSubPlanType');
+        var addPriceInput = document.getElementById('addSubPrice');
+        if (addPlanSelect && addPriceInput) {
+            addPlanSelect.addEventListener('change', function () {
+                addPriceInput.value = planPrices[this.value] || 0;
+            });
+        }
+
+        var editPlanSelect = document.getElementById('editSubPlanType');
+        var editPriceInput = document.getElementById('editSubPrice');
+        if (editPlanSelect && editPriceInput) {
+            editPlanSelect.addEventListener('change', function () {
+                editPriceInput.value = planPrices[this.value] || 0;
+            });
+        }
+
         document.querySelectorAll('.edit-sub-btn').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 document.getElementById('editSubId').value = this.dataset.id;
                 document.getElementById('editSubVehicleId').value = this.dataset.vehicle;
                 document.getElementById('editSubPlanType').value = this.dataset.plan;
-                document.getElementById('editSubPrice').value = this.dataset.price;
+                document.getElementById('editSubPrice').value = planPrices[this.dataset.plan] || this.dataset.price;
                 document.getElementById('editSubStartTime').value = this.dataset.start;
                 document.getElementById('editSubEndTime').value = this.dataset.end;
                 document.getElementById('editSubStatus').value = this.dataset.status;
