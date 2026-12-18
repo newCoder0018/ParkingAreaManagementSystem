@@ -1,0 +1,48 @@
+﻿@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Giriş Yap - ParkMaster</title>
+    <link rel="stylesheet" href="~/Content/bootstrap.min.css" />
+</head>
+<body class="d-flex align-items-center justify-content-center" style="min-height: 100vh; background: linear-gradient(135deg, #e0eafc 0%, #cfdef3 100%);">
+    <div class="card shadow-sm border-0 p-4" style="width: 100%; max-width: 400px; border-radius: 14px;">
+        <div class="text-center mb-4">
+            <h3 class="fw-bold mb-1">🅿️ ParkMaster Giriş</h3>
+            <p class="text-muted small mb-0">Otopark Alan Yönetim Sistemi</p>
+        </div>
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            @Html.ValidationSummary(false, "", new { @class = "alert alert-danger py-2 small mb-3" })
+        }
+        <form action="@Url.Action("Login", "Account")" method="post">
+            @Html.AntiForgeryToken()
+            <div class="mb-3">
+                <label class="form-label small fw-semibold">Kullanıcı Adı veya E-posta</label>
+                <input type="text" name="Username" class="form-control" placeholder="admin@otopark.com" required />
+            </div>
+            <div class="mb-3">
+                <label class="form-label small fw-semibold">Şifre</label>
+                <input type="password" name="Password" class="form-control" placeholder="••••••••" required />
+            </div>
+            <div class="mb-3">
+                <label class="form-label small fw-semibold">Giriş Rolü</label>
+                <select name="Role" class="form-select">
+                    <option value="Admin">Admin (Tam Yetkili Yönetici)</option>
+                    <option value="Staff">Görevli / Kullanıcı</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 fw-semibold">Giriş Yap</button>
+        </form>
+
+        <div class="text-center mt-3">
+            <a href="@Url.Action("Index", "Home")" class="small text-muted text-decoration-none">Panele Doğrudan Geç (Önizleme) →</a>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,5 +1,4 @@
-﻿using System.Collections.Generic;
-using System.Data.Entity;
+﻿using System.Data.Entity;
 using System.Linq;
 using System.Web.Mvc;
 using ParkingAreaManagementSystem.Models;
@@ -12,51 +11,25 @@ namespace ParkingAreaManagementSystem.Controllers
 
         private bool IsLoggedIn()
         {
-            return Session["UserId"] != null;
+            return Session["UserID"] != null;
         }
 
         private bool IsAdmin()
         {
-            return Session["UserRole"] != null && Session["UserRole"].ToString() == "Admin";
+            return Session["Role"]?.ToString() == "Admin";
         }
 
+        // Listeleme
         public ActionResult Index()
         {
             if (!IsLoggedIn())
                 return RedirectToAction("Login", "Account");
 
-            var floors = db.Floors
-                .Include(f => f.ParkingSpots)
-                .ToList();
-
-            var occupancyRates = new Dictionary<int, int>();
-            var occupiedCounts = new Dictionary<int, int>();
-
-            foreach (var floor in floors)
-            {
-                int occupied = floor.ParkingSpots != null ? floor.ParkingSpots.Count(s => s.IsOccupied) : 0;
-                int rate = floor.Capacity > 0
-                    ? (int)((double)occupied / floor.Capacity * 100)
-                    : 0;
-
-                occupiedCounts[floor.FloorId] = occupied;
-                occupancyRates[floor.FloorId] = rate;
-            }
-
-            ViewBag.OccupiedCounts = occupiedCounts;
-            ViewBag.OccupancyRates = occupancyRates;
+            var floors = db.Floors.Include(f => f.ParkingSpots).ToList();
             return View(floors);
         }
 
-        [HttpGet]
-        public ActionResult Create()
-        {
-            if (!IsAdmin())
-                return RedirectToAction("Login", "Account");
-
-            return View();
-        }
-
+        // Yeni Kat Ekleme
         [HttpPost]
         [ValidateAntiForgeryToken]
         public ActionResult Create(Floor floor)
@@ -64,30 +37,23 @@ namespace ParkingAreaManagementSystem.Controllers
             if (!IsAdmin())
                 return RedirectToAction("Login", "Account");
 
+            if (string.IsNullOrWhiteSpace(floor.FloorName) || floor.Capacity <= 0)
+            {
+                TempData["Error"] = "Kat adı boş olamaz ve kapasite 0'dan büyük olmalıdır.";
+                return RedirectToAction("Index");
+            }
+
             if (ModelState.IsValid)
             {
                 db.Floors.Add(floor);
                 db.SaveChanges();
-                TempData["Success"] = "Floor added successfully.";
-                return RedirectToAction("Index");
+                TempData["Success"] = "Kat başarıyla eklendi.";
             }
 
-            return View(floor);
+            return RedirectToAction("Index");
         }
 
-        [HttpGet]
-        public ActionResult Edit(int id)
-        {
-            if (!IsAdmin())
-                return RedirectToAction("Login", "Account");
-
-            var floor = db.Floors.Find(id);
-            if (floor == null)
-                return HttpNotFound();
-
-            return View(floor);
-        }
-
+        // Kat Düzenleme
         [HttpPost]
         [ValidateAntiForgeryToken]
         public ActionResult Edit(Floor floor)
@@ -95,17 +61,23 @@ namespace ParkingAreaManagementSystem.Controllers
             if (!IsAdmin())
                 return RedirectToAction("Login", "Account");
 
+            if (string.IsNullOrWhiteSpace(floor.FloorName) || floor.Capacity <= 0)
+            {
+                TempData["Error"] = "Kat adı boş olamaz ve kapasite 0'dan büyük olmalıdır.";
+                return RedirectToAction("Index");
+            }
+
             if (ModelState.IsValid)
             {
                 db.Entry(floor).State = EntityState.Modified;
                 db.SaveChanges();
-                TempData["Success"] = "Floor updated successfully.";
-                return RedirectToAction("Index");
+                TempData["Success"] = "Kat bilgileri güncellendi.";
             }
 
-            return View(floor);
+            return RedirectToAction("Index");
         }
 
+        // Kat Silme
         [HttpPost]
         [ValidateAntiForgeryToken]
         public ActionResult Delete(int id)
@@ -122,13 +94,13 @@ namespace ParkingAreaManagementSystem.Controllers
 
             if (floor.ParkingSpots != null && floor.ParkingSpots.Any())
             {
-                TempData["Error"] = "Cannot delete this floor because it still has parking spots.";
+                TempData["Error"] = "Bu katta park alanı bulunduğu için silinemez.";
                 return RedirectToAction("Index");
             }
 
             db.Floors.Remove(floor);
             db.SaveChanges();
-            TempData["Success"] = "Floor deleted successfully.";
+            TempData["Success"] = "Kat silindi.";
             return RedirectToAction("Index");
         }
 

@@ -12,14 +12,15 @@ namespace ParkingAreaManagementSystem.Controllers
 
         private bool IsLoggedIn()
         {
-            return Session["UserId"] != null;
+            return Session["UserID"] != null;
         }
 
         private bool IsAdmin()
         {
-            return Session["Role"] != null && Session["Role"].ToString() == "Admin";
+            return Session["Role"]?.ToString() == "Admin";
         }
 
+        // Listeleme
         public ActionResult Index()
         {
             if (!IsLoggedIn())
@@ -33,15 +34,6 @@ namespace ParkingAreaManagementSystem.Controllers
                 .ThenByDescending(e => e.EntryTime)
                 .ToList();
 
-            return View(records);
-        }
-
-        [HttpGet]
-        public ActionResult Create()
-        {
-            if (!IsLoggedIn())
-                return RedirectToAction("Login", "Account");
-
             ViewBag.Vehicles = new SelectList(db.Vehicles.ToList(), "Id", "LicensePlate");
             ViewBag.AvailableSpots = new SelectList(
                 db.ParkingSpots.Where(s => !s.IsOccupied).ToList(),
@@ -49,9 +41,10 @@ namespace ParkingAreaManagementSystem.Controllers
                 "SpotCode"
             );
 
-            return View();
+            return View(records);
         }
 
+        // Yeni Giriş Kaydı
         [HttpPost]
         [ValidateAntiForgeryToken]
         public ActionResult Create(EntryExit entryExit)
@@ -62,39 +55,29 @@ namespace ParkingAreaManagementSystem.Controllers
             var spot = db.ParkingSpots.Find(entryExit.SpotId);
             if (spot == null || spot.IsOccupied)
             {
-                ModelState.AddModelError("SpotId", "Selected parking spot is not available.");
-            }
-
-            if (ModelState.IsValid)
-            {
-                entryExit.EntryTime = DateTime.Now;
-                entryExit.ExitTime = null;
-                entryExit.TotalFee = null;
-                entryExit.IsCompleted = false;
-
-                if (entryExit.HourlyRate <= 0)
-                    entryExit.HourlyRate = 50;
-
-                spot.IsOccupied = true;
-                db.Entry(spot).State = EntityState.Modified;
-
-                db.EntryExits.Add(entryExit);
-                db.SaveChanges();
-
-                TempData["Success"] = "Vehicle entry recorded and parking spot marked as occupied.";
+                TempData["Error"] = "Seçilen park yeri müsait değil.";
                 return RedirectToAction("Index");
             }
 
-            ViewBag.Vehicles = new SelectList(db.Vehicles.ToList(), "Id", "LicensePlate", entryExit.VehicleId);
-            ViewBag.AvailableSpots = new SelectList(
-                db.ParkingSpots.Where(s => !s.IsOccupied).ToList(),
-                "SpotId",
-                "SpotCode",
-                entryExit.SpotId
-            );
-            return View(entryExit);
+            entryExit.EntryTime = DateTime.Now;
+            entryExit.ExitTime = null;
+            entryExit.TotalFee = null;
+            entryExit.IsCompleted = false;
+
+            if (entryExit.HourlyRate <= 0)
+                entryExit.HourlyRate = 50;
+
+            spot.IsOccupied = true;
+            db.Entry(spot).State = EntityState.Modified;
+
+            db.EntryExits.Add(entryExit);
+            db.SaveChanges();
+
+            TempData["Success"] = "Araç girişi kaydedildi ve park yeri dolu olarak işaretlendi.";
+            return RedirectToAction("Index");
         }
 
+        // Çıkış Yapma ve Ücret Hesaplama
         [HttpPost]
         [ValidateAntiForgeryToken]
         public ActionResult Exit(int id)
@@ -111,7 +94,7 @@ namespace ParkingAreaManagementSystem.Controllers
 
             if (record.IsCompleted)
             {
-                TempData["Error"] = "This vehicle has already exited.";
+                TempData["Error"] = "Bu araç zaten çıkış yapmış.";
                 return RedirectToAction("Index");
             }
 
@@ -133,16 +116,20 @@ namespace ParkingAreaManagementSystem.Controllers
             db.Entry(record).State = EntityState.Modified;
             db.SaveChanges();
 
-            TempData["Success"] = $"Vehicle exit completed. Total Fee: {record.TotalFee:C2}";
+            TempData["Success"] = $"Araç çıkışı tamamlandı. Toplam Ücret: {record.TotalFee:N2} ₺";
             return RedirectToAction("Index");
         }
 
+        // Kayıt Silme (Sadece Admin)
         [HttpPost]
         [ValidateAntiForgeryToken]
         public ActionResult Delete(int id)
         {
             if (!IsAdmin())
-                return RedirectToAction("Login", "Account");
+            {
+                TempData["Error"] = "Bu işlem için yönetici yetkisi gereklidir.";
+                return RedirectToAction("Index");
+            }
 
             var record = db.EntryExits
                 .Include(e => e.ParkingSpot)
@@ -159,7 +146,8 @@ namespace ParkingAreaManagementSystem.Controllers
 
             db.EntryExits.Remove(record);
             db.SaveChanges();
-            TempData["Success"] = "Entry/Exit record deleted successfully.";
+
+            TempData["Success"] = "Giriş/çıkış kaydı silindi.";
             return RedirectToAction("Index");
         }
 

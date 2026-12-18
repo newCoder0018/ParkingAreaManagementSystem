@@ -35,16 +35,6 @@ namespace ParkingAreaManagementSystem.Controllers
             return View(query.ToList());
         }
 
-        [HttpGet]
-        public ActionResult Create()
-        {
-            if (!IsAdmin())
-                return RedirectToAction("Login", "Account");
-
-            ViewBag.Floors = new SelectList(db.Floors.ToList(), "FloorId", "FloorName");
-            return View();
-        }
-
         [HttpPost]
         [ValidateAntiForgeryToken]
         public ActionResult Create(ParkingSpot spot)
@@ -52,40 +42,33 @@ namespace ParkingAreaManagementSystem.Controllers
             if (!IsAdmin())
                 return RedirectToAction("Login", "Account");
 
+            if (string.IsNullOrWhiteSpace(spot.SpotCode))
+            {
+                TempData["Error"] = "Park kodu boş bırakılamaz.";
+                return RedirectToAction("Index");
+            }
+
             var floor = db.Floors
                 .Include(f => f.ParkingSpots)
                 .FirstOrDefault(f => f.FloorId == spot.FloorId);
 
             if (floor != null && floor.ParkingSpots.Count >= floor.Capacity)
             {
-                ModelState.AddModelError("", $"Selected floor ({floor.FloorName}) has reached its maximum capacity ({floor.Capacity}).");
-            }
-
-            if (ModelState.IsValid)
-            {
-                spot.IsOccupied = false;
-                db.ParkingSpots.Add(spot);
-                db.SaveChanges();
-                TempData["Success"] = "Parking spot created successfully.";
+                TempData["Error"] = $"Seçilen kat ({floor.FloorName}) maksimum kapasitesine ({floor.Capacity}) ulaşmış.";
                 return RedirectToAction("Index");
             }
 
-            ViewBag.Floors = new SelectList(db.Floors.ToList(), "FloorId", "FloorName", spot.FloorId);
-            return View(spot);
-        }
+            spot.SpotCode = spot.SpotCode.Trim().ToUpper();
+            spot.IsOccupied = false;
 
-        [HttpGet]
-        public ActionResult Edit(int id)
-        {
-            if (!IsAdmin())
-                return RedirectToAction("Login", "Account");
+            if (ModelState.IsValid)
+            {
+                db.ParkingSpots.Add(spot);
+                db.SaveChanges();
+                TempData["Success"] = "Park alanı başarıyla eklendi.";
+            }
 
-            var spot = db.ParkingSpots.Find(id);
-            if (spot == null)
-                return HttpNotFound();
-
-            ViewBag.Floors = new SelectList(db.Floors.ToList(), "FloorId", "FloorName", spot.FloorId);
-            return View(spot);
+            return RedirectToAction("Index");
         }
 
         [HttpPost]
@@ -95,16 +78,22 @@ namespace ParkingAreaManagementSystem.Controllers
             if (!IsAdmin())
                 return RedirectToAction("Login", "Account");
 
+            if (string.IsNullOrWhiteSpace(spot.SpotCode))
+            {
+                TempData["Error"] = "Park kodu boş bırakılamaz.";
+                return RedirectToAction("Index");
+            }
+
+            spot.SpotCode = spot.SpotCode.Trim().ToUpper();
+
             if (ModelState.IsValid)
             {
                 db.Entry(spot).State = EntityState.Modified;
                 db.SaveChanges();
-                TempData["Success"] = "Parking spot updated successfully.";
-                return RedirectToAction("Index");
+                TempData["Success"] = "Park alanı güncellendi.";
             }
 
-            ViewBag.Floors = new SelectList(db.Floors.ToList(), "FloorId", "FloorName", spot.FloorId);
-            return View(spot);
+            return RedirectToAction("Index");
         }
 
         [HttpPost]
@@ -120,13 +109,13 @@ namespace ParkingAreaManagementSystem.Controllers
 
             if (spot.IsOccupied)
             {
-                TempData["Error"] = "Cannot delete an occupied parking spot.";
+                TempData["Error"] = "Dolu bir park alanı silinemez.";
                 return RedirectToAction("Index");
             }
 
             db.ParkingSpots.Remove(spot);
             db.SaveChanges();
-            TempData["Success"] = "Parking spot deleted successfully.";
+            TempData["Success"] = "Park alanı silindi.";
             return RedirectToAction("Index");
         }
 

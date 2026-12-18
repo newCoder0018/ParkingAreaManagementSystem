@@ -1,0 +1,235 @@
+﻿@model IEnumerable<ParkingAreaManagementSystem.Models.ParkingSpot>
+
+@{
+    ViewBag.Title = "Park Alanları";
+    var isAdmin = Session["Role"]?.ToString() == "Admin";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-0">Park Alanları Yönetimi</h2>
+        <p class="text-muted mb-0">Kat bazlı boş, dolu ve abonelikli park yerleri</p>
+    </div>
+    @if (isAdmin)
+    {
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSpotModal">+ Yeni Park Alanı Ekle</button>
+    }
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success py-2 small">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger py-2 small">@TempData["Error"]</div>
+}
+
+<div class="table-card mb-4">
+    <h6 class="fw-bold mb-3">Hızlı Görünüm</h6>
+    <div class="row g-2">
+        @if (Model != null && Model.Any())
+        {
+            foreach (var item in Model)
+            {
+                var boxClass = item.IsOccupied ? "spot-occupied" : (item.SpotType == "Abonelik Özel" ? "spot-reserved" : "spot-available");
+                var statusText = item.IsOccupied ? "Dolu" : (item.SpotType == "Abonelik Özel" ? "Abonelik" : "Boş");
+                <div class="col-6 col-md-2">
+                    <div class="spot-box @boxClass">
+                        @item.SpotCode<br>
+                        <small>@statusText</small>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="col-12 text-muted small">Henüz kayıtlı park alanı yok.</div>
+        }
+    </div>
+</div>
+
+<div class="table-card">
+    <div class="row g-2 mb-3">
+        <div class="col-md-4">
+            <input type="text" id="spotSearch" onkeyup="filterTable('spotSearch', 'spotsTable')" class="form-control" placeholder="Park kodu, kat veya durum ara...">
+        </div>
+        <div class="col-md-3">
+            <select id="spotStatusFilter" onchange="filterTable('spotStatusFilter', 'spotsTable')" class="form-select">
+                <option value="">Tüm Durumlar</option>
+                <option value="Boş">Sadece Boş</option>
+                <option value="Dolu">Sadece Dolu</option>
+                <option value="Abonelik">Abonelik Özel</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle" id="spotsTable">
+            <thead class="table-light">
+                <tr>
+                    <th>Park Kodu</th>
+                    <th>Bulunduğu Kat</th>
+                    <th>Alan Tipi</th>
+                    <th>Durum</th>
+                    @if (isAdmin)
+                    {
+                        <th class="text-end">İşlemler</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model != null && Model.Any())
+                {
+                    foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="fw-bold">@item.SpotCode</td>
+                            <td>@(item.Floor != null ? item.Floor.FloorName : "-")</td>
+                            <td>@item.SpotType</td>
+                            <td>
+                                @if (item.IsOccupied)
+                                {
+                                    <span class="badge bg-danger">Dolu</span>
+                                }
+                                else if (item.SpotType == "Abonelik Özel")
+                                {
+                                    <span class="badge bg-warning text-dark">Rezerve / Abone</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success">Boş</span>
+                                }
+                            </td>
+                            @if (isAdmin)
+                            {
+                                <td class="text-end">
+                                    <button type="button"
+                                            class="btn btn-sm btn-warning edit-spot-btn"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#editSpotModal"
+                                            data-id="@item.SpotId"
+                                            data-code="@item.SpotCode"
+                                            data-floor="@item.FloorId"
+                                            data-type="@item.SpotType"
+                                            data-occupied="@item.IsOccupied.ToString().ToLower()">
+                                        Düzenle
+                                    </button>
+                                    <form action="@Url.Action("Delete", "ParkingSpot")" method="post" class="d-inline" onsubmit="return confirmDelete('@item.SpotCode park alanını');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@item.SpotId" />
+                                        <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+                                    </form>
+                                </td>
+                            }
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="@(isAdmin ? 5 : 4)" class="text-center text-muted py-4">Henüz kayıtlı park alanı yok.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (isAdmin)
+{
+    <!-- Yeni Park Alanı Ekle Modal -->
+    <div class="modal fade" id="addSpotModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form action="@Url.Action("Create", "ParkingSpot")" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">Yeni Park Alanı Ekle</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Park Kodu</label>
+                            <input type="text" name="SpotCode" class="form-control" placeholder="Örn: A-01" maxlength="10" required />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Bulunduğu Kat</label>
+                            @Html.DropDownList("FloorId", (SelectList)ViewBag.Floors, "Kat seçin...", new { @class = "form-select", required = "required" })
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Alan Tipi</label>
+                            <select name="SpotType" class="form-select" required>
+                                <option value="Standart">Standart</option>
+                                <option value="Engelli">Engelli</option>
+                                <option value="Elektrikli">Elektrikli</option>
+                                <option value="Abonelik Özel">Abonelik Özel</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                        <button type="submit" class="btn btn-primary">Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Park Alanı Düzenle Modal -->
+    <div class="modal fade" id="editSpotModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form action="@Url.Action("Edit", "ParkingSpot")" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="SpotId" id="editSpotId" />
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">Park Alanı Düzenle</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Park Kodu</label>
+                            <input type="text" name="SpotCode" id="editSpotCode" class="form-control" maxlength="10" required />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Bulunduğu Kat</label>
+                            @Html.DropDownList("FloorId", (SelectList)ViewBag.Floors, new { @class = "form-select", id = "editFloorId", required = "required" })
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Alan Tipi</label>
+                            <select name="SpotType" id="editSpotType" class="form-select" required>
+                                <option value="Standart">Standart</option>
+                                <option value="Engelli">Engelli</option>
+                                <option value="Elektrikli">Elektrikli</option>
+                                <option value="Abonelik Özel">Abonelik Özel</option>
+                            </select>
+                        </div>
+                        <div class="form-check">
+                            <input type="checkbox" name="IsOccupied" id="editIsOccupied" value="true" class="form-check-input" />
+                            <label class="form-check-label" for="editIsOccupied">Dolu olarak işaretle</label>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                        <button type="submit" class="btn btn-warning">Güncelle</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+@section scripts {
+    <script>
+        document.querySelectorAll('.edit-spot-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                document.getElementById('editSpotId').value = this.dataset.id;
+                document.getElementById('editSpotCode').value = this.dataset.code;
+                document.getElementById('editFloorId').value = this.dataset.floor;
+                document.getElementById('editSpotType').value = this.dataset.type;
+                document.getElementById('editIsOccupied').checked = (this.dataset.occupied === 'true');
+            });
+        });
+    </script>
+}

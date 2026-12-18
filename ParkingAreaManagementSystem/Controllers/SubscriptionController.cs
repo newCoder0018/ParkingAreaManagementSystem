@@ -5,140 +5,127 @@ using ParkingAreaManagementSystem.Models;
 
 namespace ParkingAreaManagementSystem.Controllers
 {
-    public class  SubscriptionController : Controller
+    public class SubscriptionController : Controller
     {
         private AppDbContext db = new AppDbContext();
+
+        private bool IsLoggedIn()
+        {
+            return Session["UserID"] != null;
+        }
+
+        private bool IsAdmin()
+        {
+            return Session["Role"]?.ToString() == "Admin";
+        }
+
+        // Listeleme
         public ActionResult Index()
         {
-            if (Session["UserID"] == null)
-            {
+            if (!IsLoggedIn())
                 return RedirectToAction("Login", "Account");
-            }
 
             var subscriptions = db.Subscriptions.Include(s => s.Vehicle).ToList();
-           
-            ViewBag.ActiveCount = subscriptions.Count(s => s.Status == "Active");
-            ViewBag.ExpiredCount = subscriptions.Count(s => s.Status == "Expired");
-          
+            ViewBag.Vehicles = new SelectList(db.Vehicles.ToList(), "Id", "LicensePlate");
+
             return View(subscriptions);
         }
 
-        [HttpGet]
-        public ActionResult Create()
-        {
-            if (Session["UserID"] == null)
-            {
-                return RedirectToAction("Login", "Account");
-            }
-
-            ViewBag.VehicleId = new SelectList(db.Vehicles, "Id", "LicensePlate");
-            return View();
-
-        }
+        // Yeni Abonelik Ekleme
         [HttpPost]
         [ValidateAntiForgeryToken]
         public ActionResult Create(Subscription subscription)
         {
+            if (!IsLoggedIn())
+                return RedirectToAction("Login", "Account");
+
+            if (!IsAdmin())
+            {
+                TempData["Error"] = "Bu işlem için yönetici yetkisi gereklidir.";
+                return RedirectToAction("Index");
+            }
+
+            if (subscription.EndTime < subscription.StartTime || subscription.Price <= 0)
+            {
+                TempData["Error"] = "Bitiş tarihi başlangıçtan önce olamaz ve fiyat 0'dan büyük olmalıdır.";
+                return RedirectToAction("Index");
+            }
+
+            if (string.IsNullOrWhiteSpace(subscription.Status))
+                subscription.Status = "Active";
+
             if (ModelState.IsValid)
             {
-
                 db.Subscriptions.Add(subscription);
                 db.SaveChanges();
-                return RedirectToAction("Index");
+                TempData["Success"] = "Abonelik başarıyla eklendi.";
             }
-
-            ViewBag.VehicleId = new SelectList(db.Vehicles, "Id", "LicensePlate", subscription.VehicleId);
-            return View(subscription);
-        }
-
-        [HttpGet]
-        public ActionResult Edit(int? id)
-        {
-            if (Session["UserID"] == null)
-            {
-                return RedirectToAction("Login", "Account");
-            }
-
-            if (id == null)
-            {
-                return HttpNotFound();
-            }
-
-
-            Subscription subscription = db.Subscriptions.Find(id);
-            if (subscription == null)
-            {
-                return HttpNotFound();
-            }
-
-            ViewBag.VehicleId = new SelectList(db.Vehicles, "Id", "LicensePlate", subscription.VehicleId);
-            return View(subscription);
-        }
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-
-        public ActionResult Edit(Subscription subscription)
-        {
-            if (ModelState.IsValid)
-            {
-
-                db.Entry(subscription).State = EntityState.Modified;
-                db.SaveChanges();
-                return RedirectToAction("Index");
-            }
-
-            ViewBag.VehicleId = new SelectList(db.Vehicles, "Id", "LicensePlate", subscription.VehicleId);
-            return View(subscription);
-        }
-
-        [HttpGet]
-        public ActionResult Delete(int? id)
-        {
-
-            if (Session["UserID"] == null)
-            {
-                return RedirectToAction("Login", "Account");
-            }
-            if (Session["Role"]?.ToString() != "Admin")
-            {
-                return RedirectToAction("Index");
-            }
-
-            if (id == null)
-            {
-
-                return HttpNotFound();
-            }
-
-            Subscription subscription = db.Subscriptions.Include(s => s.Vehicle).FirstOrDefault(s => s.Id == id);
-
-            if(subscription == null)
-            {
-                return HttpNotFound();
-            }
-            return View(subscription);
-
-        }
-
-
-
-        [HttpPost,ActionName("Delete")]
-        [ValidateAntiForgeryToken]
-        public ActionResult DeleteConfirmed(int id)
-        {
-            if (Session["Role"]?.ToString() != "Admin")
-            {
-                return RedirectToAction("Index");
-            }
-            Subscription subscription = db.Subscriptions.Find(id);
-            db.Subscriptions.Remove(subscription);
-            db.SaveChanges();
 
             return RedirectToAction("Index");
         }
+
+        // Abonelik Düzenleme
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult Edit(Subscription subscription)
+        {
+            if (!IsLoggedIn())
+                return RedirectToAction("Login", "Account");
+
+            if (!IsAdmin())
+            {
+                TempData["Error"] = "Bu işlem için yönetici yetkisi gereklidir.";
+                return RedirectToAction("Index");
+            }
+
+            if (subscription.EndTime < subscription.StartTime || subscription.Price <= 0)
+            {
+                TempData["Error"] = "Bitiş tarihi başlangıçtan önce olamaz ve fiyat 0'dan büyük olmalıdır.";
+                return RedirectToAction("Index");
+            }
+
+            if (ModelState.IsValid)
+            {
+                db.Entry(subscription).State = EntityState.Modified;
+                db.SaveChanges();
+                TempData["Success"] = "Abonelik güncellendi.";
+            }
+
+            return RedirectToAction("Index");
+        }
+
+        // Abonelik Silme
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult Delete(int id)
+        {
+            if (!IsLoggedIn())
+                return RedirectToAction("Login", "Account");
+
+            if (!IsAdmin())
+            {
+                TempData["Error"] = "Bu işlem için yönetici yetkisi gereklidir.";
+                return RedirectToAction("Index");
+            }
+
+            var subscription = db.Subscriptions.Find(id);
+            if (subscription != null)
+            {
+                db.Subscriptions.Remove(subscription);
+                db.SaveChanges();
+                TempData["Success"] = "Abonelik silindi.";
+            }
+
+            return RedirectToAction("Index");
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                db.Dispose();
+            }
+            base.Dispose(disposing);
+        }
     }
-
-
-
 }

@@ -1,40 +1,75 @@
-﻿<!DOCTYPE html>
-<html>
+﻿@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var userRole = Session["Role"]?.ToString();
+}
+<!DOCTYPE html>
+<html lang="tr">
 <head>
-<meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@ViewBag.Title - ASP.NET Uygulamam</title>
-    @Styles.Render("~/Content/css")
-    @Scripts.Render("~/bundles/modernizr")
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewBag.Title - Otopark Yönetim Sistemi</title>
+    <link rel="stylesheet" href="~/Content/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/Content/Site.css" />
 </head>
 <body>
-    <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark bg-dark">
-        <div class="container">
-            @Html.ActionLink("Uygulama adı", "Index", "Home", new { area = "" }, new { @class = "navbar-brand" })
-            <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" title="Gezintiyi aç/kapat" aria-controls="navbarSupportedContent"
-                    aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse d-sm-inline-flex justify-content-between">
-                <ul class="navbar-nav flex-grow-1">
-                    <li>@Html.ActionLink("Giriş", "Index", "Home", new { area = "" }, new { @class = "nav-link" })</li>
-                    <li>@Html.ActionLink("Hakkında", "About", "Home", new { area = "" }, new { @class = "nav-link" })</li>
-                    <li>@Html.ActionLink("Kişi", "Contact", "Home", new { area = "" }, new { @class = "nav-link" })</li>
-                </ul>
-            </div>
-        </div>
-    </nav>
-    <div class="container body-content">
-        @RenderBody()
-        <hr />
-        <footer>
-            <p>&copy; @DateTime.Now.Year - ASP.NET Uygulamam</p>
-        </footer>
-    </div>
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+            <div class="container">
+                <a class="navbar-brand fw-bold" href="@Url.Action("Index", "Home")">
+                    🅿️ ParkMaster
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
 
-    @Scripts.Render("~/bundles/jquery")
-    @Scripts.Render("~/bundles/bootstrap")
+                <div class="collapse navbar-collapse" id="mainNavbar">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "Home" ? "active fw-bold" : "")" href="@Url.Action("Index", "Home")">Ana Panel</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "ParkingSpot" ? "active fw-bold" : "")" href="@Url.Action("Index", "ParkingSpot")">Park Alanları</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "EntryExit" ? "active fw-bold" : "")" href="@Url.Action("Index", "EntryExit")">Giriş / Çıkış</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "Vehicle" ? "active fw-bold" : "")" href="@Url.Action("Index", "Vehicle")">Araçlar</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "Subscription" ? "active fw-bold" : "")" href="@Url.Action("Index", "Subscription")">Abonelikler</a>
+                        </li>
+                        @if (userRole == "Admin")
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-warning @(currentController == "Floor" ? "active fw-bold text-decoration-underline" : "")" href="@Url.Action("Index", "Floor")">Kat Yönetimi (Admin)</a>
+                            </li>
+                        }
+                    </ul>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge @(userRole == "Admin" ? "bg-warning text-dark" : "bg-secondary")">
+                            Rol: @(userRole ?? "Misafir")
+                        </span>
+                        <a class="btn btn-outline-light btn-sm" href="@Url.Action("Logout", "Account")">Çıkış Yap</a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container my-4">
+        @RenderBody()
+    </main>
+
+    <footer class="bg-white border-top py-3 text-center text-muted small">
+        <div class="container">
+            &copy; 2026 Otopark Alan Yönetim Sistemi - CIF205 Web Tasarımı ve Programlama
+        </div>
+    </footer>
+
+    <script src="~/Scripts/bootstrap.bundle.min.js"></script>
+    <script src="~/Scripts/site.js"></script>
     @RenderSection("scripts", required: false)
 </body>
 </html>
