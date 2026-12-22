@@ -1,0 +1,117 @@
+﻿@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Giriş Yap - ParkMaster</title>
+    <link rel="stylesheet" href="~/Content/bootstrap.min.css" />
+</head>
+<body class="d-flex align-items-center justify-content-center" style="min-height: 100vh; background: linear-gradient(135deg, #e0eafc 0%, #cfdef3 100%);">
+    <div class="card shadow-sm border-0 p-4" style="width: 100%; max-width: 400px; border-radius: 14px;">
+        <div class="text-center mb-4">
+            <h3 class="fw-bold mb-1">🅿️ ParkMaster</h3>
+            <p class="text-muted small mb-0">Otopark Alan Yönetim Sistemi</p>
+        </div>
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success py-2 small mb-3">@TempData["Success"]</div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger py-2 small mb-3">@TempData["Error"]</div>
+        }
+        @if (!ViewData.ModelState.IsValid)
+        {
+            @Html.ValidationSummary(false, "", new { @class = "alert alert-danger py-2 small mb-3" })
+        }
+
+        <div id="loginPanel">
+            <form action="@Url.Action("Login", "Account")" method="post">
+                @Html.AntiForgeryToken()
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Kullanıcı Adı veya E-posta</label>
+                    <input type="text" name="username" class="form-control" placeholder="admin@otopark.com" maxlength="100" required />
+                </div>
+                <div class="mb-1">
+                    <label class="form-label small fw-semibold">Şifre</label>
+                    <input type="password" name="password" class="form-control" placeholder="••••••••" maxlength="30" required />
+                </div>
+                <div class="text-end mb-3">
+                    <a href="#" onclick="showPanel('forgotPanel'); return false;" class="small text-decoration-none">Şifremi unuttum</a>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 fw-semibold">Giriş Yap</button>
+            </form>
+            <button type="button" onclick="showPanel('registerPanel')" class="btn btn-outline-secondary w-100 fw-semibold mt-2">Yeni Kullanıcı Kaydı</button>
+        </div>
+
+      
+        <div id="registerPanel" class="d-none">
+            <h6 class="fw-bold mb-3">Yeni Kullanıcı Kaydı</h6>
+            <form action="@Url.Action("Register", "Account")" method="post" onsubmit="return checkMatch(this);">
+                @Html.AntiForgeryToken()
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Kullanıcı Adı</label>
+                    <input type="text" name="username" class="form-control" maxlength="30" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">E-posta</label>
+                    <input type="email" name="email" class="form-control" placeholder="ornek@mail.com" maxlength="100" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Şifre</label>
+                    <input type="password" name="password" class="form-control" maxlength="30" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Şifre Tekrar</label>
+                    <input type="password" id="confirmPassword" class="form-control" maxlength="30" required />
+                    <div id="matchError" class="text-danger small mt-1 d-none">Şifreler eşleşmiyor.</div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 fw-semibold">Kayıt Ol</button>
+            </form>
+            <div class="text-center mt-3">
+                <a href="#" onclick="showPanel('loginPanel'); return false;" class="small text-decoration-none">← Girişe dön</a>
+            </div>
+        </div>
+
+           <div id="forgotPanel" class="d-none">
+            <h6 class="fw-bold mb-3">Şifremi Unuttum</h6>
+            <form action="@Url.Action("ForgotPassword", "Account")" method="post">
+                @Html.AntiForgeryToken()
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Kullanıcı Adı</label>
+                    <input type="text" name="username" class="form-control" maxlength="30" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Kayıtlı E-posta</label>
+                    <input type="email" name="email" class="form-control" placeholder="ornek@mail.com" maxlength="100" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Yeni Şifre</label>
+                    <input type="password" name="newPassword" class="form-control" maxlength="30" required />
+                </div>
+                <button type="submit" class="btn btn-primary w-100 fw-semibold">Şifreyi Güncelle</button>
+            </form>
+            <div class="text-center mt-3">
+                <a href="#" onclick="showPanel('loginPanel'); return false;" class="small text-decoration-none">← Girişe dön</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showPanel(id) {
+            ['loginPanel', 'registerPanel', 'forgotPanel'].forEach(function (p) {
+                document.getElementById(p).classList.toggle('d-none', p !== id);
+            });
+        }
+        function checkMatch(form) {
+            var ok = form.password.value === document.getElementById('confirmPassword').value;
+            document.getElementById('matchError').classList.toggle('d-none', ok);
+            return ok;
+        }
+    </script>
+</body>
+</html>

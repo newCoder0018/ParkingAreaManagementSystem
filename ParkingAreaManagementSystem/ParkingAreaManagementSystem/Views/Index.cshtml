@@ -1,0 +1,52 @@
+﻿@{
+    ViewBag.Title = "Kullanıcı Paneli";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Hoş Geldiniz!</h2>
+        @using (Html.BeginForm("Logout", "Account", FormMethod.Post, new { @class = "d-inline m-0" }))
+        {
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-danger btn-sm">Çıkış Yap</button>
+        }
+    </div>
+
+    <div class="row g-3">
+       
+        <div class="col-md-4">
+            <div class="card border-primary h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title text-primary">Araçlarım</h5>
+                    <p class="card-text display-6 fw-bold">@ViewBag.VehicleCount</p>
+                    <p class="text-muted">Sistemde kayıtlı toplam araç</p>
+                    <a href="@Url.Action("MyVehicles", "User")" class="btn btn-primary btn-sm">Araçları Gör</a>
+                </div>
+            </div>
+        </div>
+
+      
+        <div class="col-md-4">
+            <div class="card border-success h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title text-success">Aboneliklerim</h5>
+                    <p class="card-text display-6 fw-bold">@ViewBag.ActiveSubCount</p>
+                    <p class="text-muted">Aktif abonelik sayısı</p>
+                    <a href="@Url.Action("MySubscriptions", "User")" class="btn btn-success btn-sm">Abonelik & Ödeme</a>
+                </div>
+            </div>
+        </div>
+
+       
+        <div class="col-md-4">
+            <div class="card border-warning h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title text-warning">Boş Park Alanları</h5>
+                    <p class="card-text display-6 fw-bold">@ViewBag.EmptySpots / @ViewBag.TotalSpots</p>
+                    <p class="text-muted">Anlık müsait park yeri</p>
+                    <a href="@Url.Action("AvailableSpots", "User")" class="btn btn-warning btn-sm">Alanları Gör</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

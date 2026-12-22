@@ -1,0 +1,162 @@
+﻿@{
+    ViewBag.Title = "Kullanıcı Paneli";
+    var floorStats = ViewBag.FloorStats as IEnumerable<dynamic>;
+    var mySubs = ViewBag.MySubscriptions as IEnumerable<ParkingAreaManagementSystem.Models.Subscription>;
+}
+
+<div class="container mt-3">
+   
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-6">
+            <div class="card text-white bg-primary shadow-sm border-0 h-100" style="border-radius: 12px;">
+                <div class="card-body">
+                    <div class="small text-uppercase opacity-75">Araçlarım</div>
+                    <div class="display-6 fw-bold my-1">@ViewBag.VehicleCount</div>
+                    <div class="small opacity-75">Kayıtlı Plaka Sayınız</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card text-white bg-success shadow-sm border-0 h-100" style="border-radius: 12px;">
+                <div class="card-body">
+                    <div class="small text-uppercase opacity-75">Boş Park Yeri</div>
+                    <div class="display-6 fw-bold my-1">@ViewBag.EmptySpots</div>
+                    <div class="small opacity-75">%@ViewBag.EmptyPercent Müsaitlik</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card text-white bg-danger shadow-sm border-0 h-100" style="border-radius: 12px;">
+                <div class="card-body">
+                    <div class="small text-uppercase opacity-75">Dolu Park Yeri</div>
+                    <div class="display-6 fw-bold my-1">@ViewBag.OccupiedSpots</div>
+                    <div class="small opacity-75">Toplam @ViewBag.TotalSpots Alan İçinde</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card text-white bg-dark shadow-sm border-0 h-100" style="border-radius: 12px;">
+                <div class="card-body">
+                    <div class="small text-uppercase opacity-75">Aktif Aboneliğim</div>
+                    <div class="display-6 fw-bold my-1">@ViewBag.ActiveSubCount</div>
+                    <div class="small opacity-75">Haftalık / Aylık / Yıllık</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+   
+    <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Kat Bazlı Doluluk Durumu</h5>
+                <a href="@Url.Action("AvailableSpots", "User")" class="text-decoration-none small fw-semibold">Boş Alanları Gör →</a>
+            </div>
+            <div class="row g-3">
+                @if (floorStats != null && floorStats.Any())
+                {
+                    foreach (var f in floorStats)
+                    {
+                        var barClass = f.Percent >= 75 ? "bg-danger" : (f.Percent >= 50 ? "bg-warning text-dark" : "bg-success");
+                        <div class="col-md-4">
+                            <div class="border rounded p-3 h-100">
+                                <div class="d-flex justify-content-between small fw-bold mb-2">
+                                    <span>@f.FloorName</span>
+                                    <span>@f.Occupied / @f.Total Dolu</span>
+                                </div>
+                                <div class="progress mb-2" style="height: 16px;">
+                                    <div class="progress-bar @barClass fw-bold" role="progressbar" style="width: @f.Percent%;">
+                                        %@f.Percent
+                                    </div>
+                                </div>
+                                <small class="text-muted">@f.Empty boş alan mevcut</small>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="col-12 text-muted small">Kat bilgisi bulunamadı.</div>
+                }
+            </div>
+        </div>
+    </div>
+
+   
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 h-100" style="border-radius: 12px;">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0">Aboneliklerim</h5>
+                        <a href="@Url.Action("MySubscriptions", "User")" class="text-decoration-none small fw-semibold">Tümü →</a>
+                    </div>
+                    @if (mySubs != null && mySubs.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Plaka</th>
+                                        <th>Plan</th>
+                                        <th>Bitiş</th>
+                                        <th>Ücret</th>
+                                        <th>Durum</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var s in mySubs)
+                                    {
+                                        bool isActive = s.Status == "Active" || s.Status == "Aktif";
+                                        <tr>
+                                            <td class="fw-bold">@(s.Vehicle != null ? s.Vehicle.LicensePlate : "-")</td>
+                                            <td>@s.PlanType</td>
+                                            <td>@s.EndTime.ToString("dd.MM.yyyy")</td>
+                                            <td class="text-success fw-semibold">@s.Price.ToString("N2") ₺</td>
+                                            <td>
+                                                @if (isActive)
+                                                {
+                                                    <span class="badge bg-success">Aktif</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-secondary">Süresi Doldu</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted mb-0">Henüz aktif bir aboneliğiniz yok. Sağdaki <strong>Abonelik Satın Al</strong> butonuyla hemen oluşturabilirsiniz.</p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 h-100" style="border-radius: 12px;">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-3">Hızlı İşlemler</h5>
+                    <div class="d-grid gap-2">
+                        <a href="@Url.Action("MyVehicles", "User")" class="btn btn-light border text-start d-flex justify-content-between align-items-center p-3">
+                            <span>🚗 Araçlarım & Araç Ekle</span>
+                            <span>›</span>
+                        </a>
+                        <a href="@Url.Action("MySubscriptions", "User")" class="btn btn-light border text-start d-flex justify-content-between align-items-center p-3">
+                            <span>💳 Abonelik Satın Al</span>
+                            <span>›</span>
+                        </a>
+                        <a href="@Url.Action("AvailableSpots", "User")" class="btn btn-light border text-start d-flex justify-content-between align-items-center p-3">
+                            <span>🅿️ Boş Park Alanları</span>
+                            <span>›</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

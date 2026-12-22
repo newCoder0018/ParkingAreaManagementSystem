@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="3.0" xmlns:edmx="http://schemas.microsoft.com/ado/2009/11/edmx">
+ <!-- EF Designer content (DO NOT EDIT MANUALLY BELOW HERE) -->
+  <edmx:Designer xmlns="http://schemas.microsoft.com/ado/2009/11/edmx">
+    <!-- Diagram content (shape and connector positions) -->
+    <edmx:Diagrams>
+      <Diagram DiagramId="43b9a6a080284400a4e6826fb7384322" Name="Diagram1" ZoomLevel="67">
+        <EntityTypeShape EntityType="ParkingAreaModel.EntryExit" Width="1.5" PointX="3" PointY="4.5" IsExpanded="true" />
+        <EntityTypeShape EntityType="ParkingAreaModel.Floor" Width="1.5" PointX="1.5" PointY="11.625" IsExpanded="true" />
+        <EntityTypeShape EntityType="ParkingAreaModel.ParkingSpot" Width="1.5" PointX="0.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="ParkingAreaModel.Subscription" Width="1.5" PointX="3" PointY="8.375" IsExpanded="true" />
+        <EntityTypeShape EntityType="ParkingAreaModel.User" Width="1.5" PointX="5.75" PointY="2.375" IsExpanded="true" />
+        <EntityTypeShape EntityType="ParkingAreaModel.Vehicle" Width="1.5" PointX="0.75" PointY="4.75" IsExpanded="true" />
+        <AssociationConnector Association="ParkingAreaModel.FK_dbo_EntryExits_dbo_ParkingSpots_SpotId" ManuallyRouted="false" />
+        <AssociationConnector Association="ParkingAreaModel.FK_dbo_EntryExits_dbo_Vehicles_VehicleId" ManuallyRouted="false" />
+        <AssociationConnector Association="ParkingAreaModel.FK_dbo_ParkingSpots_dbo_Floors_FloorId" ManuallyRouted="false" />
+        <AssociationConnector Association="ParkingAreaModel.FK_dbo_Subscriptions_dbo_Vehicles_VehicleId" ManuallyRouted="false" />
+      </Diagram>
+    </edmx:Diagrams>
+  </edmx:Designer>
+</edmx:Edmx>

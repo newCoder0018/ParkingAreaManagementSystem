@@ -1,0 +1,48 @@
+﻿@model ParkingAreaManagementSystem.Models.Vehicle
+@{
+    ViewBag.Title = "Araç Düzenle";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0" style="border-radius: 12px;">
+                <div class="card-header bg-primary text-white p-3" style="border-radius: 12px 12px 0 0;">
+                    <h5 class="mb-0">Araç Bilgilerini Düzenle</h5>
+                </div>
+                <div class="card-body p-4">
+                    @using (Html.BeginForm("EditVehicle", "User", FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Plaka</label>
+                            <input type="text" name="licensePlate" value="@Model.LicensePlate" class="form-control" maxlength="15" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Telefon</label>
+                            <input type="text" name="phoneNumber" value="@Model.PhoneNumber" class="form-control" maxlength="20" required />
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">Araç Tipi</label>
+                            <select name="vehicleType" class="form-select">
+                                <option value="Otomobil" @(Model.VehicleType == "Otomobil" ? "selected" : "")>Otomobil</option>
+                                <option value="SUV / Jeep" @(Model.VehicleType == "SUV / Jeep" || Model.VehicleType == "SUV" ? "selected" : "")>SUV / Jeep</option>
+                                <option value="Motosiklet" @(Model.VehicleType == "Motosiklet" ? "selected" : "")>Motosiklet</option>
+                                <option value="Hafif Ticari" @(Model.VehicleType == "Hafif Ticari" ? "selected" : "")>Hafif Ticari</option>
+                            </select>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary fw-bold">Değişiklikleri Kaydet</button>
+                            <a href="@Url.Action("MyVehicles", "User")" class="btn btn-outline-secondary">İptal</a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

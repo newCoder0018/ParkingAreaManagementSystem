@@ -1,0 +1,262 @@
+﻿@model IEnumerable<ParkingAreaManagementSystem.Models.Subscription>
+
+@{
+    ViewBag.Title = "Abonelikler";
+    var isAdmin = Session["Role"]?.ToString() == "Admin";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-0">Otopark Abonelik Yönetimi</h2>
+        <p class="text-muted mb-0">Haftalık, aylık ve yıllık abonelik paketleri, geçerlilik tarihleri ve durum takibi</p>
+    </div>
+    @if (isAdmin)
+    {
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSubModal">+ Yeni Abonelik Tanımla</button>
+    }
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success py-2 small">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger py-2 small">@TempData["Error"]</div>
+}
+
+<div class="table-card">
+    <div class="row mb-3">
+        <div class="col-md-4">
+            <input type="text" id="subSearch" onkeyup="filterTable('subSearch', 'subsTable')" class="form-control" placeholder="Plaka, abone adı veya paket ara...">
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle" id="subsTable">
+            <thead class="table-light">
+                <tr>
+                    <th>Plaka</th>
+                    <th>Abone Adı</th>
+                    <th>Paket Türü</th>
+                    <th>Ücret</th>
+                    <th>Başlangıç</th>
+                    <th>Bitiş Tarihi</th>
+                    <th>Durum</th>
+                    @if (isAdmin)
+                    {
+                        <th class="text-end">İşlemler</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model != null && Model.Any())
+                {
+                    foreach (var item in Model)
+                    {
+                        var plate = item.Vehicle != null ? item.Vehicle.LicensePlate : "-";
+                        var owner = item.Vehicle != null ? item.Vehicle.OwnerName : "-";
+                        bool isActive = item.Status == "Active" || item.Status == "Aktif";
+
+                        <tr>
+                            <td class="fw-bold">@plate</td>
+                            <td>@owner</td>
+                            <td>@item.PlanType</td>
+                            <td>@item.Price.ToString("N2") ₺</td>
+                            <td>@item.StartTime.ToString("dd.MM.yyyy")</td>
+                            <td>@item.EndTime.ToString("dd.MM.yyyy")</td>
+                            <td>
+                                @if (isActive)
+                                {
+                                    <span class="badge bg-success">Aktif</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">Süresi Doldu</span>
+                                }
+                            </td>
+                            @if (isAdmin)
+                            {
+                                <td class="text-end">
+                                    <button type="button"
+                                            class="btn btn-sm btn-warning edit-sub-btn"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#editSubModal"
+                                            data-id="@item.Id"
+                                            data-vehicle="@item.VehicleId"
+                                            data-plan="@item.PlanType"
+                                            data-price="@item.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                            data-start="@item.StartTime.ToString("yyyy-MM-dd")"
+                                            data-end="@item.EndTime.ToString("yyyy-MM-dd")"
+                                            data-status="@item.Status">
+                                        Düzenle
+                                    </button>
+                                    <form action="@Url.Action("Delete", "Subscription")" method="post" class="d-inline" onsubmit="return confirmDelete('@plate abonelik');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@item.Id" />
+                                        <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+                                    </form>
+                                </td>
+                            }
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="@(isAdmin ? 8 : 7)" class="text-center text-muted py-4">Henüz kayıtlı abonelik yok.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (isAdmin)
+{
+    
+    <div class="modal fade" id="addSubModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form action="@Url.Action("Create", "Subscription")" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">Yeni Abonelik Tanımla</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Araç (Plaka)</label>
+                            @Html.DropDownList("VehicleId", (SelectList)ViewBag.Vehicles, "Araç seçin...", new { @class = "form-select", required = "required" })
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Paket Türü</label>
+                            <select name="PlanType" id="addSubPlanType" class="form-select" required>
+                                <option value="Haftalık">Haftalık</option>
+                                <option value="Aylık">Aylık</option>
+                                <option value="Yıllık">Yıllık</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Ücret (₺)</label>
+                            <input type="number" name="Price" id="addSubPrice" class="form-control bg-light" value="100" readonly />
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Başlangıç Tarihi</label>
+                                <input type="date" name="StartTime" class="form-control" required />
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Bitiş Tarihi</label>
+                                <input type="date" name="EndTime" class="form-control" required />
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Durum</label>
+                            <select name="Status" class="form-select" required>
+                                <option value="Active">Aktif</option>
+                                <option value="Expired">Süresi Doldu</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                        <button type="submit" class="btn btn-primary">Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+   
+    <div class="modal fade" id="editSubModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form action="@Url.Action("Edit", "Subscription")" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="Id" id="editSubId" />
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">Abonelik Düzenle</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Araç (Plaka)</label>
+                            @Html.DropDownList("VehicleId", (SelectList)ViewBag.Vehicles, new { @class = "form-select", id = "editSubVehicleId", required = "required" })
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Paket Türü</label>
+                            <select name="PlanType" id="editSubPlanType" class="form-select" required>
+                                <option value="Haftalık">Haftalık</option>
+                                <option value="Aylık">Aylık</option>
+                                <option value="Yıllık">Yıllık</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Ücret (₺)</label>
+                            <input type="number" name="Price" id="editSubPrice" class="form-control bg-light" readonly />
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Başlangıç Tarihi</label>
+                                <input type="date" name="StartTime" id="editSubStartTime" class="form-control" required />
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Bitiş Tarihi</label>
+                                <input type="date" name="EndTime" id="editSubEndTime" class="form-control" required />
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Durum</label>
+                            <select name="Status" id="editSubStatus" class="form-select" required>
+                                <option value="Active">Aktif</option>
+                                <option value="Expired">Süresi Doldu</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                        <button type="submit" class="btn btn-warning">Güncelle</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+@section scripts {
+    <script>
+        var planPrices = {
+            "Haftalık": 100,
+            "Aylık": 300,
+            "Yıllık": 3000
+        };
+
+        var addPlanSelect = document.getElementById('addSubPlanType');
+        var addPriceInput = document.getElementById('addSubPrice');
+        if (addPlanSelect && addPriceInput) {
+            addPlanSelect.addEventListener('change', function () {
+                addPriceInput.value = planPrices[this.value] || 0;
+            });
+        }
+
+        var editPlanSelect = document.getElementById('editSubPlanType');
+        var editPriceInput = document.getElementById('editSubPrice');
+        if (editPlanSelect && editPriceInput) {
+            editPlanSelect.addEventListener('change', function () {
+                editPriceInput.value = planPrices[this.value] || 0;
+            });
+        }
+
+        document.querySelectorAll('.edit-sub-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                document.getElementById('editSubId').value = this.dataset.id;
+                document.getElementById('editSubVehicleId').value = this.dataset.vehicle;
+                document.getElementById('editSubPlanType').value = this.dataset.plan;
+                document.getElementById('editSubPrice').value = planPrices[this.dataset.plan] || this.dataset.price;
+                document.getElementById('editSubStartTime').value = this.dataset.start;
+                document.getElementById('editSubEndTime').value = this.dataset.end;
+                document.getElementById('editSubStatus').value = this.dataset.status;
+            });
+        });
+    </script>
+}

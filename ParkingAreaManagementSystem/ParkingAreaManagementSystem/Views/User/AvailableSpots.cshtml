@@ -1,0 +1,102 @@
+﻿@model IEnumerable<ParkingAreaManagementSystem.Models.ParkingSpot>
+@{
+    ViewBag.Title = "Boş Park Alanları";
+    var floors = Model.Where(s => s.Floor != null).Select(s => s.Floor.FloorName).Distinct().OrderBy(x => x).ToList();
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Otopark Doluluk Durumu</h2>
+        <a href="@Url.Action("Index", "User")" class="btn btn-secondary btn-sm">← Panele Dön</a>
+    </div>
+
+    <!-- Filtreleme Alanı -->
+    <div class="row g-2 mb-3">
+        <div class="col-md-4">
+            <input type="text" id="spotSearch" onkeyup="filterSpots()" class="form-control form-control-sm" placeholder="Park kodu ara (örn: 05, 12)...">
+        </div>
+        <div class="col-md-3">
+            <select id="floorFilter" onchange="filterSpots()" class="form-select form-select-sm">
+                <option value="">Tüm Katlar</option>
+                @foreach (var f in floors)
+                {
+                    <option value="@f">@f</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select id="statusFilter" onchange="filterSpots()" class="form-select form-select-sm">
+                <option value="">Tüm Durumlar</option>
+                <option value="available">Sadece Boş</option>
+                <option value="occupied">Sadece Dolu</option>
+                <option value="reserved">Abonelik Özel</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="button" onclick="resetFilters()" class="btn btn-outline-secondary btn-sm w-100">Temizle</button>
+        </div>
+    </div>
+
+    <div class="row g-3" id="spotsGrid">
+        @foreach (var spot in Model)
+        {
+            var isReserved = !spot.IsOccupied && spot.SpotType == "Abonelik Özel";
+            var statusKey = spot.IsOccupied ? "occupied" : (isReserved ? "reserved" : "available");
+            var floorName = spot.Floor != null ? spot.Floor.FloorName : "";
+            var cardClass = spot.IsOccupied
+                ? "border-danger bg-light"
+                : isReserved
+                    ? "border-warning"
+                    : "border-success";
+
+            <div class="col-6 col-md-3 col-lg-2 spot-card"
+                 data-code="@spot.SpotCode"
+                 data-floor="@floorName"
+                 data-status="@statusKey">
+                <div class="card text-center h-100 @cardClass">
+                    <div class="card-body p-2">
+                        <h6 class="card-title mb-1 fw-bold">@spot.SpotCode</h6>
+                        <small class="text-muted d-block">@floorName</small>
+                        <small class="d-block mb-2">@spot.SpotType</small>
+                        @if (spot.IsOccupied)
+                        {
+                            <span class="badge bg-danger w-100">DOLU</span>
+                        }
+                        else if (isReserved)
+                        {
+                            <span class="badge bg-warning text-dark w-100">ABONELİK ÖZEL</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-success w-100">BOŞ</span>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        function filterSpots() {
+            var q = (document.getElementById('spotSearch').value || '').toLocaleUpperCase('tr-TR');
+            var floor = document.getElementById('floorFilter').value;
+            var status = document.getElementById('statusFilter').value;
+
+            document.querySelectorAll('#spotsGrid .spot-card').forEach(function (card) {
+                var matchCode = !q || card.dataset.code.toLocaleUpperCase('tr-TR').includes(q);
+                var matchFloor = !floor || card.dataset.floor === floor;
+                var matchStatus = !status || card.dataset.status === status;
+                card.style.display = (matchCode && matchFloor && matchStatus) ? '' : 'none';
+            });
+        }
+
+        function resetFilters() {
+            document.getElementById('spotSearch').value = '';
+            document.getElementById('floorFilter').value = '';
+            document.getElementById('statusFilter').value = '';
+            filterSpots();
+        }
+    </script>
+}

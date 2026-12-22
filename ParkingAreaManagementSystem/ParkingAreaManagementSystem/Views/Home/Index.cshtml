@@ -1,0 +1,304 @@
+﻿@{
+    ViewBag.Title = "Otopark Yönetim Paneli";
+    var floorStats = ViewBag.FloorStats as List<ParkingAreaManagementSystem.Controllers.FloorStatItem>;
+    var recentEntries = ViewBag.RecentEntries as List<ParkingAreaManagementSystem.Models.EntryExit>;
+    var subNotifications = ViewBag.SubNotifications as List<ParkingAreaManagementSystem.Models.Subscription>;
+}
+
+<div class="container mt-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="fw-bold mb-0">Otopark Yönetim Paneli</h2>
+            <small class="text-muted">Anlık doluluk oranları, kat bazlı kapasite ve günlük hareketler</small>
+        </div>
+        <div>
+            <a href="@Url.Action("Index", "ParkingSpot")" class="btn btn-outline-secondary btn-sm me-2">Park Yerlerini Gör</a>
+            <a href="@Url.Action("Index", "EntryExit")" class="btn btn-primary btn-sm">+ Yeni Araç Girişi</a>
+        </div>
+    </div>
+
+  
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-6">
+            <div class="card text-white bg-primary shadow-sm border-0 h-100" style="border-radius: 12px;">
+                <div class="card-body">
+                    <div class="small text-uppercase opacity-75">Toplam Kapasite</div>
+                    <div class="display-6 fw-bold my-1">@ViewBag.TotalCapacity</div>
+                    <div class="small opacity-75">@ViewBag.FloorCount Kat / @ViewBag.TotalCapacity Park Alanı</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card text-white bg-success shadow-sm border-0 h-100" style="border-radius: 12px;">
+                <div class="card-body">
+                    <div class="small text-uppercase opacity-75">Boş Park Yeri</div>
+                    <div class="display-6 fw-bold my-1">@ViewBag.EmptySpots</div>
+                    <div class="small opacity-75">%@ViewBag.EmptyPercent Müsaitlik</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card text-white bg-danger shadow-sm border-0 h-100" style="border-radius: 12px;">
+                <div class="card-body">
+                    <div class="small text-uppercase opacity-75">Dolu Park Yeri</div>
+                    <div class="display-6 fw-bold my-1">@ViewBag.OccupiedSpots</div>
+                    <div class="small opacity-75">Aktif İçerideki Araç</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card text-white bg-dark shadow-sm border-0 h-100" style="border-radius: 12px;">
+                <div class="card-body">
+                    <div class="small text-uppercase opacity-75">Aktif Abonelik</div>
+                    <div class="display-6 fw-bold my-1">@ViewBag.ActiveSubCount</div>
+                    <div class="small opacity-75">Haftalık / Aylık / Yıllık</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+  
+    <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Kat Bazlı Doluluk Durumu</h5>
+                <a href="@Url.Action("Index", "Floor")" class="text-decoration-none small fw-semibold">Tüm Katları Yönet →</a>
+            </div>
+            <div class="row g-3">
+                @if (floorStats != null && floorStats.Count > 0)
+                {
+                    foreach (var f in floorStats)
+                    {
+                        var barClass = "bg-success";
+                        if (f.Percent >= 75)
+                        {
+                            barClass = "bg-danger";
+                        }
+                        else if (f.Percent >= 50)
+                        {
+                            barClass = "bg-warning text-dark";
+                        }
+
+                        <div class="col-md-3 col-sm-6">
+                            <div class="border rounded p-3 h-100">
+                                <div class="d-flex justify-content-between small fw-bold mb-2">
+                                    <span>@f.FloorName</span>
+                                    <span>@f.Occupied / @f.Total Dolu</span>
+                                </div>
+                                <div class="progress mb-2" style="height: 16px;">
+                                    <div class="progress-bar @barClass fw-bold" role="progressbar" style="width: @f.Percent%;">
+                                        %@f.Percent
+                                    </div>
+                                </div>
+                                <small class="text-muted">@f.Empty boş alan mevcut</small>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="col-12 text-muted small">Henüz kat kaydı bulunmuyor.</div>
+                }
+            </div>
+        </div>
+    </div>
+
+   
+    <div class="row g-3 mb-4">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 h-100" style="border-radius: 12px;">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0">Son Giriş / Çıkış Hareketleri</h5>
+                        <a href="@Url.Action("Index", "EntryExit")" class="text-decoration-none small fw-semibold">Tümü →</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Plaka</th>
+                                    <th>Park Yeri</th>
+                                    <th>Giriş Saati</th>
+                                    <th>Ücret</th>
+                                    <th>Durum</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (recentEntries != null && recentEntries.Count > 0)
+                                {
+                                    foreach (var e in recentEntries)
+                                    {
+                                        <tr>
+                                            <td class="fw-bold">
+                                                @if (e.Vehicle != null)
+                                                {@e.Vehicle.LicensePlate }
+                                            else
+                                            { <text>-</text>}
+                                            </td>
+                                            <td>
+                                                @if (e.ParkingSpot != null)
+                                                {@e.ParkingSpot.SpotCode }
+                                            else
+                                            { <text>-</text>}
+                                            </td>
+                                            <td>@e.EntryTime.ToString("dd.MM HH:mm")</td>
+                                            <td>
+                                                @if (e.IsCompleted)
+                                                {
+                                                    if (e.TotalFee.HasValue)
+                                                    {
+                                                        <span class="text-success fw-semibold">@e.TotalFee.Value.ToString("N2") ₺</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="text-success fw-semibold">0,00 ₺</span>
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">Devam ediyor</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (e.IsCompleted)
+                                                {
+                                                    <span class="badge bg-secondary">Çıkış Yaptı</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-primary">İçeride</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="5" class="text-muted text-center">Henüz giriş/çıkış hareketi yok.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 mb-3" style="border-radius: 12px;">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-3">Günlük Özet</h5>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Bugünkü Giriş</span>
+                        <span class="fw-bold">@ViewBag.TodayIn Araç</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Bugünkü Çıkış</span>
+                        <span class="fw-bold">@ViewBag.TodayOut Araç</span>
+                    </div>
+                    <hr class="my-2" />
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Günlük Gelir</span>
+                        <span class="fw-bold text-success">@Convert.ToDecimal(ViewBag.TodayRevenue).ToString("N2") ₺</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0" style="border-radius: 12px;">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-3">Hızlı İşlemler</h5>
+                    <div class="d-grid gap-2">
+                        <a href="@Url.Action("Index", "EntryExit")" class="btn btn-light border text-start d-flex justify-content-between align-items-center p-2">
+                            <span>🚗 Araç Giriş / Çıkış ve Ücret</span><span>›</span>
+                        </a>
+                        <a href="@Url.Action("Index", "Vehicle")" class="btn btn-light border text-start d-flex justify-content-between align-items-center p-2">
+                            <span>📋 Kayıtlı Araçları Yönet</span><span>›</span>
+                        </a>
+                        <a href="@Url.Action("Index", "Subscription")" class="btn btn-light border text-start d-flex justify-content-between align-items-center p-2">
+                            <span>💳 Abonelik Ekle / Yenile</span><span>›</span>
+                        </a>
+                        <a href="@Url.Action("Index", "ParkingSpot")" class="btn btn-light border text-start d-flex justify-content-between align-items-center p-2">
+                            <span>🅿️ Boş Park Alanlarını Gör</span><span>›</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+   
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0 h-100" style="border-radius: 12px;">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0">Güncel Otopark Tarifesi</h5>
+                        <span class="badge bg-light text-dark border">Sabit Fiyat</span>
+                    </div>
+                    <div class="row g-2 text-center">
+                        <div class="col-4">
+                            <div class="border rounded p-2">
+                                <div class="small text-muted">Haftalık Abonelik</div>
+                                <div class="fw-bold text-primary fs-5">100 ₺</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="border rounded p-2">
+                                <div class="small text-muted">Aylık Abonelik</div>
+                                <div class="fw-bold fs-5">300 ₺</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="border rounded p-2">
+                                <div class="small text-muted">Yıllık Abonelik</div>
+                                <div class="fw-bold text-success fs-5">3.000 ₺</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0 h-100" style="border-radius: 12px;">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0">Abonelik Durum Bildirimleri</h5>
+                        <a href="@Url.Action("Index", "Subscription")" class="text-decoration-none small fw-semibold">Abonelikler →</a>
+                    </div>
+                    @if (subNotifications != null && subNotifications.Count > 0)
+                    {
+                        foreach (var s in subNotifications)
+                        {
+                            bool isActive = s.Status == "Active" || s.Status == "Aktif";
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div>
+                                    <span class="fw-bold">
+                                        @if (s.Vehicle != null)
+                                        {@s.Vehicle.LicensePlate }
+                                    else
+                                    { <text>-</text>}
+                                    </span>
+                                    <small class="text-muted ms-1">(@s.PlanType)</small>
+                                </div>
+                                @if (isActive)
+                                {
+                                    <span class="badge bg-success">Aktif (@s.EndTime.ToString("dd.MM.yyyy"))</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">Süresi Doldu</span>
+                                }
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="text-muted small">Henüz abonelik kaydı yok.</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

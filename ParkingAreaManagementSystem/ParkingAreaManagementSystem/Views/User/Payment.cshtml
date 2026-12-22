@@ -1,0 +1,74 @@
+﻿@{
+    ViewBag.Title = "Ödeme Sayfası";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0" style="border-radius: 12px;">
+                <div class="card-header bg-dark text-white p-3" style="border-radius: 12px 12px 0 0;">
+                    <h5 class="mb-0">💳 Güvenli Ödeme</h5>
+                </div>
+                <div class="card-body p-4">
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger">@TempData["Error"]</div>
+                    }
+
+                   
+                    <div class="bg-light rounded p-3 mb-4 border">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted">Araç Plakası:</span>
+                            <span class="fw-bold">@ViewBag.LicensePlate</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted">Seçilen Plan:</span>
+                            <span class="fw-bold">@ViewBag.PlanType</span>
+                        </div>
+                        <hr class="my-2" />
+                        <div class="d-flex justify-content-between fs-5">
+                            <span class="fw-bold">Toplam Tutar:</span>
+                            <span class="fw-bold text-success">@Convert.ToDecimal(ViewBag.Price).ToString("N2") ₺</span>
+                        </div>
+                    </div>
+
+                  
+                    @using (Html.BeginForm("CompletePayment", "User", FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="vehicleId" value="@ViewBag.VehicleId" />
+                        <input type="hidden" name="planType" value="@ViewBag.PlanType" />
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Kart Üzerindeki İsim</label>
+                            <input type="text" name="cardHolder" class="form-control" placeholder="AD SOYAD" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Kart Numarası</label>
+                            <input type="text" name="cardNumber" class="form-control" placeholder="0000 0000 0000 0000" maxlength="19" required />
+                        </div>
+
+                        <div class="row g-2 mb-4">
+                            <div class="col-6">
+                                <label class="form-label fw-semibold">Son Kullanma (AA/YY)</label>
+                                <input type="text" name="expiryDate" class="form-control" placeholder="12/28" maxlength="5" required />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-semibold">CVV</label>
+                                <input type="password" name="cvv" class="form-control" placeholder="123" maxlength="3" required />
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success btn-lg fw-bold">
+                                Ödemeyi Tamamla (@Convert.ToDecimal(ViewBag.Price).ToString("N2") ₺)
+                            </button>
+                            <a href="@Url.Action("MySubscriptions", "User")" class="btn btn-outline-secondary">İptal Et</a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

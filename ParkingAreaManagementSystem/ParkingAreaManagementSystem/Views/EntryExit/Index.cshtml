@@ -1,0 +1,171 @@
+﻿@model IEnumerable<ParkingAreaManagementSystem.Models.EntryExit>
+
+@{
+    ViewBag.Title = "Giriş / Çıkış";
+    var isAdmin = Session["Role"]?.ToString() == "Admin";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-0">Araç Giriş / Çıkış ve Ücret Hesaplama</h2>
+        <p class="text-muted mb-0">Otopark giriş kayıtları, süre bazlı ücret hesaplama ve çıkış işlemleri</p>
+    </div>
+    <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addEntryModal">+ Yeni Giriş Kaydı Oluştur</button>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success py-2 small">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger py-2 small">@TempData["Error"]</div>
+}
+
+<div class="table-card mb-4">
+    <h5 class="fw-bold mb-3">🧮 Hızlı Park Ücreti Hesaplama (Saatlik: 50 ₺)</h5>
+    <div class="row g-3 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Giriş Tarih &amp; Saati</label>
+            <input type="datetime-local" id="entryTime" class="form-control" onchange="calculateParkingFee()" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Çıkış Tarih &amp; Saati</label>
+            <input type="datetime-local" id="exitTime" class="form-control" onchange="calculateParkingFee()" />
+        </div>
+        <div class="col-md-2">
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" id="hasSubscription" onchange="calculateParkingFee()" />
+                <label class="form-check-label small" for="hasSubscription">Aktif Abonelik Var</label>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Kalınan Süre</label>
+            <div id="calculatedDuration" class="form-control bg-light">0 Saat</div>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Toplam Ücret (₺)</label>
+            <input type="text" id="calculatedFee" class="form-control bg-light fw-bold" value="0.00" readonly />
+        </div>
+    </div>
+</div>
+
+<div class="table-card">
+    <div class="row mb-3">
+        <div class="col-md-4">
+            <input type="text" id="entrySearch" onkeyup="filterTable('entrySearch', 'entriesTable')" class="form-control" placeholder="Plaka veya park alanı ara...">
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle" id="entriesTable">
+            <thead class="table-light">
+                <tr>
+                    <th>Plaka</th>
+                    <th>Park Yeri</th>
+                    <th>Giriş Saati</th>
+                    <th>Çıkış Saati</th>
+                    <th>Ücret</th>
+                    <th>Durum</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model != null && Model.Any())
+                {
+                    foreach (var item in Model)
+                    {
+                        var plate = item.Vehicle != null ? item.Vehicle.LicensePlate : "-";
+                        var spotText = item.ParkingSpot != null
+                            ? (item.ParkingSpot.Floor != null
+                                ? $"{item.ParkingSpot.SpotCode} ({item.ParkingSpot.Floor.FloorName})"
+                                : item.ParkingSpot.SpotCode)
+                            : "-";
+
+                        <tr>
+                            <td class="fw-bold">@plate</td>
+                            <td>@spotText</td>
+                            <td>@item.EntryTime.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>@(item.ExitTime.HasValue ? item.ExitTime.Value.ToString("dd.MM.yyyy HH:mm") : "-")</td>
+                            <td>
+                                @if (item.IsCompleted && item.TotalFee.HasValue)
+                                {
+                                    <span class="fw-bold">@item.TotalFee.Value.ToString("N2") ₺</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Devam Ediyor</span>
+                                }
+                            </td>
+                            <td>
+                                @if (item.IsCompleted)
+                                {
+                                    <span class="badge bg-secondary">Çıkış Yaptı</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-primary">İçeride</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                @if (!item.IsCompleted)
+                                {
+                                    <form action="@Url.Action("Exit", "EntryExit")" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@item.EntryExitId" />
+                                        <button type="submit" class="btn btn-sm btn-success">Çıkış Yap</button>
+                                    </form>
+                                }
+                                @if (isAdmin)
+                                {
+                                    <form action="@Url.Action("Delete", "EntryExit")" method="post" class="d-inline" onsubmit="return confirmDelete('@plate giriş/çıkış');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@item.EntryExitId" />
+                                        <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">Henüz giriş/çıkış kaydı yok.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="addEntryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="@Url.Action("Create", "EntryExit")" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Yeni Giriş Kaydı Oluştur</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Araç (Plaka)</label>
+                        @Html.DropDownList("VehicleId", (SelectList)ViewBag.Vehicles, "Araç seçin...", new { @class = "form-select", required = "required" })
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Boş Park Yeri</label>
+                        @Html.DropDownList("SpotId", (SelectList)ViewBag.AvailableSpots, "Park yeri seçin...", new { @class = "form-select", required = "required" })
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Saatlik Ücret (₺)</label>
+                        <input type="number" name="HourlyRate" class="form-control" value="50" min="1" step="0.01" required />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-success">Girişi Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

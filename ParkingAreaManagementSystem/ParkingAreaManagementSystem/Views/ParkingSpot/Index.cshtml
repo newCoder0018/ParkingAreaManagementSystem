@@ -1,0 +1,281 @@
+﻿@model IEnumerable<ParkingAreaManagementSystem.Models.ParkingSpot>
+@{
+    ViewBag.Title = "Park Alanları";
+    var isAdmin = Session["Role"]?.ToString() == "Admin";
+    var floorsList = ViewBag.FloorsList as List<ParkingAreaManagementSystem.Models.Floor> ?? new List<ParkingAreaManagementSystem.Models.Floor>();
+    var allSpots = ViewBag.AllSpotsForFloorStats as List<ParkingAreaManagementSystem.Models.ParkingSpot> ?? new List<ParkingAreaManagementSystem.Models.ParkingSpot>();
+    var activeEntries = ViewBag.ActiveEntries as List<ParkingAreaManagementSystem.Models.EntryExit> ?? new List<ParkingAreaManagementSystem.Models.EntryExit>();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-0">Park Alanları Yönetimi</h2>
+        <p class="text-muted mb-0">Kat yönetimi, doluluk oranları ve park yeri bazlı aktif araç takibi</p>
+    </div>
+    @if (isAdmin)
+    {<button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSpotModal">+ Yeni Park Alanı Ekle</button>}
+</div>
+
+@if (TempData["Success"] != null)
+{<div class="alert alert-success py-2 small">@TempData["Success"]</div>}
+@if (TempData["Error"] != null)
+{<div class="alert alert-danger py-2 small">@TempData["Error"]</div>}
+
+<div class="table-card mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h5 class="fw-bold mb-0">Kat Yönetimi ve Doluluk Durumu</h5>
+            <small class="text-muted">Otopark katlarını tanımlama, kapasite belirleme ve doluluk takibi</small>
+        </div>
+        @if (isAdmin)
+        {<button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addFloorModal">+ Yeni Kat Ekle</button>}
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Kat Adı / Numarası</th>
+                    <th>Açıklama</th>
+                    <th>Toplam Kapasite</th>
+                    <th>Dolu Alan</th>
+                    <th>Boş Alan</th>
+                    <th style="width:220px;">Doluluk Oranı</th>
+                    @if (isAdmin)
+                    {
+                        <th class="text-end">İşlemler</th>
+}
+                </tr>
+            </thead>
+            <tbody>
+                @if (floorsList.Any())
+                {
+                    foreach (var f in floorsList)
+                    {
+                        int occ = allSpots.Count(s => s.FloorId == f.FloorId && s.IsOccupied);
+                        int emp = Math.Max(0, f.Capacity - occ);
+                        int rate = f.Capacity > 0 ? (int)Math.Round((double)occ * 100 / f.Capacity) : 0;
+                        string bar = rate >= 75 ? "bg-danger" : (rate >= 50 ? "bg-warning text-dark" : "bg-success");
+                        <tr>
+                            <td class="fw-bold">@f.FloorName</td>
+                            <td>@(string.IsNullOrEmpty(f.Description) ? "-" : f.Description)</td>
+                            <td>@f.Capacity</td>
+                            <td>@occ</td>
+                            <td>@emp</td>
+                            <td><div class="progress" style="height:18px;"><div class="progress-bar @bar fw-bold" style="width:@rate%;min-width:@(rate > 0 ? "32px" : "0");">%@rate</div></div></td>
+                            @if (isAdmin)
+                            {
+                                <td class="text-end">
+                                    <button type="button" class="btn btn-sm btn-warning edit-floor-btn" data-bs-toggle="modal" data-bs-target="#editFloorModal" data-id="@f.FloorId" data-name="@f.FloorName" data-capacity="@f.Capacity" data-desc="@f.Description">Düzenle</button>
+                                    <form action="@Url.Action("Delete", "Floor")" method="post" class="d-inline" onsubmit="return confirmDelete('@f.FloorName');">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@f.FloorId" /><button type="submit" class="btn btn-sm btn-danger">Sil</button></form>
+                                </td>
+                            }
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr><td colspan="@(isAdmin ? 7 : 6)" class="text-center text-muted py-3">Henüz kayıtlı kat yok.</td></tr>
+}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="table-card mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h6 class="fw-bold mb-0">Hızlı Görünüm</h6>
+        <div class="d-flex gap-2">
+            <select id="quickStatusFilter" class="form-select form-select-sm" style="width:auto;" onchange="updateQuickView()">
+                <option value="all">Tümü</option>
+                <option value="available">Sadece Boş</option>
+                <option value="occupied">Sadece Dolu</option>
+                <option value="reserved">Abonelik Özel</option>
+            </select>
+            <select id="quickSort" class="form-select form-select-sm" style="width:auto;" onchange="updateQuickView()">
+                <option value="emptyFirst">Boşlar Önce (A-Z)</option>
+                <option value="alpha">Alfabetik (A-Z)</option>
+            </select>
+        </div>
+    </div>
+    <div id="quickViewContainer" class="d-flex flex-nowrap gap-2 pb-2" style="overflow-x:auto;">
+        @if (Model != null && Model.Any())
+        {
+            foreach (var item in Model.OrderBy(x => x.IsOccupied).ThenBy(x => x.SpotCode))
+            {
+                var st = item.IsOccupied ? "occupied" : (item.SpotType == "Abonelik Özel" ? "reserved" : "available");
+                var box = item.IsOccupied ? "spot-occupied" : (item.SpotType == "Abonelik Özel" ? "spot-reserved" : "spot-available");
+                var txt = item.IsOccupied ? "Dolu" : (item.SpotType == "Abonelik Özel" ? "Abonelik" : "Boş");
+                <div class="quick-spot-item" style="flex:0 0 calc((100% - 2.5rem)/6);min-width:140px;" data-code="@item.SpotCode" data-occupied="@(item.IsOccupied ? "1" : "0")" data-status="@st">
+                    <div class="spot-box @box">@item.SpotCode<br><small>@txt</small></div>
+                </div>
+            }
+        }
+        else
+        { <div class="text-muted small">Henüz kayıtlı park alanı yok.</div>}
+    </div>
+</div>
+
+<div class="table-card">
+    <div class="row g-2 mb-3">
+        <div class="col-md-4"><input type="text" id="spotSearch" onkeyup="filterSpotsTable()" class="form-control" placeholder="Park kodu, kat, plaka veya durum ara..."></div>
+        <div class="col-md-3">
+            <select id="spotStatusFilter" onchange="filterSpotsTable()" class="form-select">
+                <option value="">Tüm Durumlar</option>
+                <option value="available">Sadece Boş</option>
+                <option value="occupied">Sadece Dolu</option>
+                <option value="reserved">Abonelik Özel</option>
+            </select>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle" id="spotsTable">
+            <thead class="table-light">
+                <tr>
+                    <th>Park Kodu</th>
+                    <th>Bulunduğu Kat</th>
+                    <th>Alan Tipi</th>
+                    <th>Durum</th>
+                    <th>Aktif Araç (Plaka)</th>
+                    @if (isAdmin)
+                    {
+                        <th class="text-end">İşlemler</th>
+}
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model != null && Model.Any())
+                {
+                    foreach (var item in Model)
+                    {
+                        var st = item.IsOccupied ? "occupied" : (item.SpotType == "Abonelik Özel" ? "reserved" : "available");
+                        var active = activeEntries.FirstOrDefault(e => e.SpotId == item.SpotId);
+                        <tr data-status="@st">
+                            <td class="fw-bold">@item.SpotCode</td>
+                            <td>@(item.Floor != null ? item.Floor.FloorName : "-")</td>
+                            <td>@item.SpotType</td>
+                            <td>
+                                @if (item.IsOccupied)
+                                {<span class="badge bg-danger">Dolu</span> }
+                                else if (item.SpotType == "Abonelik Özel")
+                                { <span class="badge bg-warning text-dark">Rezerve / Abone</span> }
+                                else
+                                { <span class="badge bg-success">Boş</span>}
+                            </td>
+                            <td>@(active?.Vehicle != null ? Html.Raw($"<span class='badge bg-dark'>{active.Vehicle.LicensePlate}</span>") : Html.Raw("<span class='text-muted'>-</span>"))</td>
+                            @if (isAdmin)
+                            {
+                                <td class="text-end">
+                                    <button type="button" class="btn btn-sm btn-warning edit-spot-btn" data-bs-toggle="modal" data-bs-target="#editSpotModal" data-id="@item.SpotId" data-code="@item.SpotCode" data-floor="@item.FloorId" data-type="@item.SpotType" data-occupied="@item.IsOccupied.ToString().ToLower()">Düzenle</button>
+                                    <form action="@Url.Action("Delete", "ParkingSpot")" method="post" class="d-inline" onsubmit="return confirmDelete('@item.SpotCode park alanı');">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@item.SpotId" /><button type="submit" class="btn btn-sm btn-danger">Sil</button></form>
+                                </td>
+                            }
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr><td colspan="@(isAdmin ? 6 : 5)" class="text-center text-muted py-4">Henüz kayıtlı park alanı yok.</td></tr>
+}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (isAdmin)
+{
+    <div class="modal fade" id="addSpotModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form action="@Url.Action("Create", "ParkingSpot")" method="post">
+                    @Html.AntiForgeryToken()
+                <div class="modal-header"><h5 class="modal-title fw-bold">Yeni Park Alanı Ekle</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="mb-3"><label class="form-label">Park Kodu</label><input type="text" name="SpotCode" class="form-control" placeholder="Örn: 05" maxlength="20" required /></div>
+                    <div class="mb-3"><label class="form-label">Bulunduğu Kat</label>@Html.DropDownList("FloorId", (SelectList)ViewBag.Floors, "Kat seçin...", new { @class = "form-select", required = "required" })</div>
+                    <div class="mb-3"><label class="form-label">Alan Tipi</label><select name="SpotType" class="form-select" required><option value="Standart">Standart</option><option value="Engelli">Engelli</option><option value="Elektrikli">Elektrikli</option><option value="Abonelik Özel">Abonelik Özel</option></select></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button><button type="submit" class="btn btn-primary">Kaydet</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editSpotModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="@Url.Action("Edit", "ParkingSpot")" method="post">
+                @Html.AntiForgeryToken()<input type="hidden" name="SpotId" id="editSpotId" />
+            <div class="modal-header"><h5 class="modal-title fw-bold">Park Alanı Düzenle</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-3"><label class="form-label">Park Kodu</label><input type="text" name="SpotCode" id="editSpotCode" class="form-control" maxlength="20" required /></div>
+                <div class="mb-3"><label class="form-label">Bulunduğu Kat</label>@Html.DropDownList("FloorId", (SelectList)ViewBag.Floors, new { @class = "form-select", id = "editFloorId", required = "required" })</div>
+                <div class="mb-3"><label class="form-label">Alan Tipi</label><select name="SpotType" id="editSpotType" class="form-select" required><option value="Standart">Standart</option><option value="Engelli">Engelli</option><option value="Elektrikli">Elektrikli</option><option value="Abonelik Özel">Abonelik Özel</option></select></div>
+                <div class="form-check"><input type="checkbox" name="IsOccupied" id="editIsOccupied" value="true" class="form-check-input" /><label class="form-check-label" for="editIsOccupied">Dolu olarak işaretle</label></div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button><button type="submit" class="btn btn-warning">Güncelle</button></div>
+        </form>
+    </div>
+</div>
+</div>
+
+<div class="modal fade" id="addFloorModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="@Url.Action("Create", "Floor")" method="post">
+                @Html.AntiForgeryToken()
+            <div class="modal-header"><h5 class="modal-title fw-bold">Yeni Kat Ekle</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-3"><label class="form-label">Kat Adı</label><input type="text" name="FloorName" class="form-control" placeholder="Örn: 3. Kat" maxlength="50" required /></div>
+                <div class="mb-3"><label class="form-label">Kapasite</label><input type="number" name="Capacity" class="form-control" min="1" placeholder="Örn: 10" required /></div>
+                <div class="mb-3"><label class="form-label">Açıklama</label><input type="text" name="Description" class="form-control" placeholder="İsteğe bağlı" maxlength="200" /></div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button><button type="submit" class="btn btn-primary">Kaydet</button></div>
+        </form>
+    </div>
+</div>
+</div>
+
+<div class="modal fade" id="editFloorModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="@Url.Action("Edit", "Floor")" method="post">
+                @Html.AntiForgeryToken()<input type="hidden" name="FloorId" id="editFloorIdModal" />
+            <div class="modal-header"><h5 class="modal-title fw-bold">Kat Düzenle</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-3"><label class="form-label">Kat Adı</label><input type="text" name="FloorName" id="editFloorName" class="form-control" maxlength="50" required /></div>
+                <div class="mb-3"><label class="form-label">Kapasite</label><input type="number" name="Capacity" id="editCapacity" class="form-control" min="1" required /></div>
+                <div class="mb-3"><label class="form-label">Açıklama</label><input type="text" name="Description" id="editDescription" class="form-control" maxlength="200" /></div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button><button type="submit" class="btn btn-warning">Güncelle</button></div>
+        </form>
+    </div>
+</div>
+</div>
+}
+
+@section scripts {
+    <script>
+        document.querySelectorAll('.edit-spot-btn').forEach(b => b.addEventListener('click', function () {
+            editSpotId.value = this.dataset.id; editSpotCode.value = this.dataset.code;
+            editFloorId.value = this.dataset.floor; editSpotType.value = this.dataset.type;
+            editIsOccupied.checked = this.dataset.occupied === 'true';
+        }));
+        document.querySelectorAll('.edit-floor-btn').forEach(b => b.addEventListener('click', function () {
+            editFloorIdModal.value = this.dataset.id; editFloorName.value = this.dataset.name;
+            editCapacity.value = this.dataset.capacity; editDescription.value = this.dataset.desc;
+        }));
+        function filterSpotsTable() {
+            var q = (spotSearch.value || '').toLocaleUpperCase('tr-TR'), st = spotStatusFilter.value;
+            document.querySelectorAll('#spotsTable tbody tr').forEach(r => {
+                if (!r.dataset.status) return;
+                r.style.display = ((!q || r.textContent.toLocaleUpperCase('tr-TR').includes(q)) && (!st || r.dataset.status === st)) ? '' : 'none';
+            });
+        }
+        function updateQuickView() {
+            var f = quickStatusFilter.value, s = quickSort.value, c = quickViewContainer;
+            Array.from(c.querySelectorAll('.quick-spot-item')).sort((a, b) =>
+                (s === 'emptyFirst' ? Number(a.dataset.occupied) - Number(b.dataset.occupied) : 0) || a.dataset.code.localeCompare(b.dataset.code, 'tr')
+            ).forEach(i => { i.style.display = (f === 'all' || i.dataset.status === f) ? '' : 'none'; c.appendChild(i); });
+        }
+    </script>
+}

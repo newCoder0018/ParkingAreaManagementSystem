@@ -1,0 +1,182 @@
+﻿@model IEnumerable<ParkingAreaManagementSystem.Models.Floor>
+
+@{
+    ViewBag.Title = "Kat Yönetimi";
+    var isAdmin = Session["Role"]?.ToString() == "Admin";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-0">Kat Yönetimi <span class="badge bg-warning text-dark fs-6">Admin</span></h2>
+        <p class="text-muted mb-0">Otopark katlarını tanımlama, kapasite belirleme ve doluluk takibi</p>
+    </div>
+    @if (isAdmin)
+    {
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addFloorModal">+ Yeni Kat Ekle</button>
+    }
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success py-2 small">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger py-2 small">@TempData["Error"]</div>
+}
+
+<div class="table-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Kat Adı / Numarası</th>
+                    <th>Açıklama</th>
+                    <th>Toplam Kapasite</th>
+                    <th>Dolu Alan</th>
+                    <th>Boş Alan</th>
+                    <th style="width: 220px;">Doluluk Oranı</th>
+                    @if (isAdmin)
+                    {
+                        <th class="text-end">İşlemler</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model != null && Model.Any())
+                {
+                    foreach (var item in Model)
+                    {
+                        int occupied = item.ParkingSpots != null ? item.ParkingSpots.Count(s => s.IsOccupied) : 0;
+                        int empty = item.Capacity - occupied;
+                        if (empty < 0) { empty = 0; }
+                        int rate = item.Capacity > 0 ? (int)((double)occupied / item.Capacity * 100) : 0;
+                        string barColor = rate >= 75 ? "bg-danger" : (rate >= 50 ? "bg-warning text-dark" : "bg-success");
+
+                        <tr>
+                            <td class="fw-bold">@item.FloorName</td>
+                            <td>@(string.IsNullOrEmpty(item.Description) ? "-" : item.Description)</td>
+                            <td>@item.Capacity</td>
+                            <td>@occupied</td>
+                            <td>@empty</td>
+                            <td>
+                                <div class="progress" style="height: 16px;">
+                                    <div class="progress-bar @barColor fw-bold" style="width: @rate%;">%@rate</div>
+                                </div>
+                            </td>
+                            @if (isAdmin)
+                            {
+                                <td class="text-end">
+                                    <button type="button"
+                                            class="btn btn-sm btn-warning edit-floor-btn"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#editFloorModal"
+                                            data-id="@item.FloorId"
+                                            data-name="@item.FloorName"
+                                            data-capacity="@item.Capacity"
+                                            data-desc="@item.Description">
+                                        Düzenle
+                                    </button>
+                                    <form action="@Url.Action("Delete", "Floor")" method="post" class="d-inline" onsubmit="return confirmDelete('@item.FloorName');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@item.FloorId" />
+                                        <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+                                    </form>
+                                </td>
+                            }
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="@(isAdmin ? 7 : 6)" class="text-center text-muted py-4">Henüz kayıtlı kat yok.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (isAdmin)
+{
+    
+    <div class="modal fade" id="addFloorModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form action="@Url.Action("Create", "Floor")" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">Yeni Kat Ekle</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Kat Adı</label>
+                            <input type="text" name="FloorName" class="form-control" placeholder="Örn: 1. Kat (Zemin)" maxlength="50" required />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Kapasite</label>
+                            <input type="number" name="Capacity" class="form-control" min="1" placeholder="Örn: 40" required />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Açıklama</label>
+                            <input type="text" name="Description" class="form-control" placeholder="İsteğe bağlı" maxlength="200" />
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                        <button type="submit" class="btn btn-primary">Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+   
+    <div class="modal fade" id="editFloorModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form action="@Url.Action("Edit", "Floor")" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="FloorId" id="editFloorId" />
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">Kat Düzenle</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Kat Adı</label>
+                            <input type="text" name="FloorName" id="editFloorName" class="form-control" maxlength="50" required />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Kapasite</label>
+                            <input type="number" name="Capacity" id="editCapacity" class="form-control" min="1" required />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Açıklama</label>
+                            <input type="text" name="Description" id="editDescription" class="form-control" maxlength="200" />
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                        <button type="submit" class="btn btn-warning">Güncelle</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+@section scripts {
+    <script>
+        document.querySelectorAll('.edit-floor-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                document.getElementById('editFloorId').value = this.dataset.id;
+                document.getElementById('editFloorName').value = this.dataset.name;
+                document.getElementById('editCapacity').value = this.dataset.capacity;
+                document.getElementById('editDescription').value = this.dataset.desc;
+            });
+        });
+    </script>
+}

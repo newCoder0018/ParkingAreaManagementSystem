@@ -1,0 +1,92 @@
+﻿@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    var userRole = Session["Role"]?.ToString();
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewBag.Title - Otopark Yönetim Sistemi</title>
+    <link rel="stylesheet" href="~/Content/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/Content/Site.css" />
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+            <div class="container">
+                <a class="navbar-brand fw-bold" href="@Url.Action("Index", userRole == "Admin" ? "Home" : "User")">
+                    🅿️ ParkMaster
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="collapse navbar-collapse" id="mainNavbar">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                        @if (userRole == "Admin")
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "Home" ? "active fw-bold" : "")" href="@Url.Action("Index", "Home")">Ana Panel</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "ParkingSpot" ? "active fw-bold" : "")" href="@Url.Action("Index", "ParkingSpot")">Park Alanları</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "EntryExit" ? "active fw-bold" : "")" href="@Url.Action("Index", "EntryExit")">Giriş / Çıkış</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "Vehicle" ? "active fw-bold" : "")" href="@Url.Action("Index", "Vehicle")">Araçlar</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "Subscription" ? "active fw-bold" : "")" href="@Url.Action("Index", "Subscription")">Abonelikler</a>
+                            </li>
+                        }
+                        else if (userRole == "User")
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "User" && currentAction == "Index" ? "active fw-bold" : "")" href="@Url.Action("Index", "User")">Panelim</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "User" && currentAction == "MyVehicles" ? "active fw-bold" : "")" href="@Url.Action("MyVehicles", "User")">Araçlarım</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "User" && currentAction == "MySubscriptions" ? "active fw-bold" : "")" href="@Url.Action("MySubscriptions", "User")">Abonelik & Ödeme</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "User" && currentAction == "AvailableSpots" ? "active fw-bold" : "")" href="@Url.Action("AvailableSpots", "User")">Boş Park Alanları</a>
+                            </li>
+                        }
+                    </ul>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge @(userRole == "Admin" ? "bg-warning text-dark" : "bg-secondary")">
+                            Rol: @(userRole ?? "Misafir")
+                        </span>
+                        @using (Html.BeginForm("Logout", "Account", FormMethod.Post, new { id = "logoutForm", @class = "d-inline m-0" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-outline-light btn-sm">Çıkış Yap</button>
+                        }
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container my-4">
+        @RenderBody()
+    </main>
+
+    <footer class="bg-white border-top py-3 text-center text-muted small">
+        <div class="container">
+            &copy; 2026 Otopark Alan Yönetim Sistemi - CIF205 Web Tasarımı ve Programlama
+        </div>
+    </footer>
+
+    <script src="~/Scripts/bootstrap.bundle.min.js"></script>
+    <script src="~/Scripts/site.js"></script>
+    @RenderSection("scripts", required: false)
+</body>
+</html>

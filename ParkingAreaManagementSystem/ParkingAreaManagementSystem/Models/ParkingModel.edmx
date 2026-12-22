@@ -1,0 +1,406 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="3.0" xmlns:edmx="http://schemas.microsoft.com/ado/2009/11/edmx">
+	<!-- EF Runtime content -->
+	<edmx:Runtime>
+		<!-- SSDL content -->
+		<edmx:StorageModels>
+			<Schema Namespace="ParkingAreaModel.Store" Provider="System.Data.SqlClient" ProviderManifestToken="2012" Alias="Self" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm/ssdl">
+				<EntityType Name="EntryExits">
+					<Key>
+						<PropertyRef Name="EntryExitId" />
+					</Key>
+					<Property Name="EntryExitId" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+					<Property Name="VehicleId" Type="int" Nullable="false" />
+					<Property Name="SpotId" Type="int" Nullable="false" />
+					<Property Name="EntryTime" Type="datetime" Nullable="false" />
+					<Property Name="ExitTime" Type="datetime" />
+					<Property Name="HourlyRate" Type="decimal" Precision="18" Scale="2" Nullable="false" />
+					<Property Name="TotalFee" Type="decimal" Precision="18" Scale="2" />
+					<Property Name="IsCompleted" Type="bit" Nullable="false" />
+				</EntityType>
+				<EntityType Name="Floors">
+					<Key>
+						<PropertyRef Name="FloorId" />
+					</Key>
+					<Property Name="FloorId" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+					<Property Name="FloorName" Type="nvarchar" MaxLength="50" Nullable="false" />
+					<Property Name="Capacity" Type="int" Nullable="false" />
+					<Property Name="Description" Type="nvarchar" MaxLength="200" />
+				</EntityType>
+				<EntityType Name="ParkingSpots">
+					<Key>
+						<PropertyRef Name="SpotId" />
+					</Key>
+					<Property Name="SpotId" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+					<Property Name="SpotCode" Type="nvarchar" MaxLength="20" Nullable="false" />
+					<Property Name="SpotType" Type="nvarchar" MaxLength="30" Nullable="false" />
+					<Property Name="IsOccupied" Type="bit" Nullable="false" />
+					<Property Name="FloorId" Type="int" Nullable="false" />
+				</EntityType>
+				<EntityType Name="Subscriptions">
+					<Key>
+						<PropertyRef Name="Id" />
+					</Key>
+					<Property Name="Id" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+					<Property Name="VehicleId" Type="int" Nullable="false" />
+					<Property Name="PlanType" Type="nvarchar(max)" Nullable="false" />
+					<Property Name="StartTime" Type="datetime" Nullable="false" />
+					<Property Name="EndTime" Type="datetime" Nullable="false" />
+					<Property Name="Price" Type="decimal" Precision="18" Scale="2" Nullable="false" />
+					<Property Name="Status" Type="nvarchar(max)" />
+				</EntityType>
+				<EntityType Name="Users">
+					<Key>
+						<PropertyRef Name="Id" />
+					</Key>
+					<Property Name="Id" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+					<Property Name="Username" Type="nvarchar" MaxLength="30" Nullable="false" />
+					<Property Name="Password" Type="nvarchar" MaxLength="30" Nullable="false" />
+					<Property Name="Role" Type="nvarchar(max)" Nullable="false" />
+					<Property Name="Email" Type="nvarchar" MaxLength="100" />
+				</EntityType>
+				<EntityType Name="Vehicles">
+					<Key>
+						<PropertyRef Name="Id" />
+					</Key>
+					<Property Name="Id" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+					<Property Name="LicensePlate" Type="nvarchar" MaxLength="15" Nullable="false" />
+					<Property Name="OwnerName" Type="nvarchar" MaxLength="30" Nullable="false" />
+					<Property Name="PhoneNumber" Type="nvarchar" MaxLength="20" Nullable="false" />
+					<Property Name="VehicleType" Type="nvarchar(max)" Nullable="false" />
+				</EntityType>
+				<Association Name="FK_dbo_EntryExits_dbo_ParkingSpots_SpotId">
+					<End Role="ParkingSpots" Type="Self.ParkingSpots" Multiplicity="1">
+						<OnDelete Action="Cascade" />
+					</End>
+					<End Role="EntryExits" Type="Self.EntryExits" Multiplicity="*" />
+					<ReferentialConstraint>
+						<Principal Role="ParkingSpots">
+							<PropertyRef Name="SpotId" />
+						</Principal>
+						<Dependent Role="EntryExits">
+							<PropertyRef Name="SpotId" />
+						</Dependent>
+					</ReferentialConstraint>
+				</Association>
+				<Association Name="FK_dbo_EntryExits_dbo_Vehicles_VehicleId">
+					<End Role="Vehicles" Type="Self.Vehicles" Multiplicity="1">
+						<OnDelete Action="Cascade" />
+					</End>
+					<End Role="EntryExits" Type="Self.EntryExits" Multiplicity="*" />
+					<ReferentialConstraint>
+						<Principal Role="Vehicles">
+							<PropertyRef Name="Id" />
+						</Principal>
+						<Dependent Role="EntryExits">
+							<PropertyRef Name="VehicleId" />
+						</Dependent>
+					</ReferentialConstraint>
+				</Association>
+				<Association Name="FK_dbo_ParkingSpots_dbo_Floors_FloorId">
+					<End Role="Floors" Type="Self.Floors" Multiplicity="1">
+						<OnDelete Action="Cascade" />
+					</End>
+					<End Role="ParkingSpots" Type="Self.ParkingSpots" Multiplicity="*" />
+					<ReferentialConstraint>
+						<Principal Role="Floors">
+							<PropertyRef Name="FloorId" />
+						</Principal>
+						<Dependent Role="ParkingSpots">
+							<PropertyRef Name="FloorId" />
+						</Dependent>
+					</ReferentialConstraint>
+				</Association>
+				<Association Name="FK_dbo_Subscriptions_dbo_Vehicles_VehicleId">
+					<End Role="Vehicles" Type="Self.Vehicles" Multiplicity="1">
+						<OnDelete Action="Cascade" />
+					</End>
+					<End Role="Subscriptions" Type="Self.Subscriptions" Multiplicity="*" />
+					<ReferentialConstraint>
+						<Principal Role="Vehicles">
+							<PropertyRef Name="Id" />
+						</Principal>
+						<Dependent Role="Subscriptions">
+							<PropertyRef Name="VehicleId" />
+						</Dependent>
+					</ReferentialConstraint>
+				</Association>
+				<EntityContainer Name="ParkingAreaModelStoreContainer">
+					<EntitySet Name="EntryExits" EntityType="Self.EntryExits" Schema="dbo" store:Type="Tables" />
+					<EntitySet Name="Floors" EntityType="Self.Floors" Schema="dbo" store:Type="Tables" />
+					<EntitySet Name="ParkingSpots" EntityType="Self.ParkingSpots" Schema="dbo" store:Type="Tables" />
+					<EntitySet Name="Subscriptions" EntityType="Self.Subscriptions" Schema="dbo" store:Type="Tables" />
+					<EntitySet Name="Users" EntityType="Self.Users" Schema="dbo" store:Type="Tables" />
+					<EntitySet Name="Vehicles" EntityType="Self.Vehicles" Schema="dbo" store:Type="Tables" />
+					<AssociationSet Name="FK_dbo_EntryExits_dbo_ParkingSpots_SpotId" Association="Self.FK_dbo_EntryExits_dbo_ParkingSpots_SpotId">
+						<End Role="ParkingSpots" EntitySet="ParkingSpots" />
+						<End Role="EntryExits" EntitySet="EntryExits" />
+					</AssociationSet>
+					<AssociationSet Name="FK_dbo_EntryExits_dbo_Vehicles_VehicleId" Association="Self.FK_dbo_EntryExits_dbo_Vehicles_VehicleId">
+						<End Role="Vehicles" EntitySet="Vehicles" />
+						<End Role="EntryExits" EntitySet="EntryExits" />
+					</AssociationSet>
+					<AssociationSet Name="FK_dbo_ParkingSpots_dbo_Floors_FloorId" Association="Self.FK_dbo_ParkingSpots_dbo_Floors_FloorId">
+						<End Role="Floors" EntitySet="Floors" />
+						<End Role="ParkingSpots" EntitySet="ParkingSpots" />
+					</AssociationSet>
+					<AssociationSet Name="FK_dbo_Subscriptions_dbo_Vehicles_VehicleId" Association="Self.FK_dbo_Subscriptions_dbo_Vehicles_VehicleId">
+						<End Role="Vehicles" EntitySet="Vehicles" />
+						<End Role="Subscriptions" EntitySet="Subscriptions" />
+					</AssociationSet>
+				</EntityContainer>
+			</Schema>
+		</edmx:StorageModels>
+		<!-- CSDL content -->
+		<edmx:ConceptualModels>
+			<Schema Namespace="ParkingAreaModel" Alias="Self" annotation:UseStrongSpatialTypes="false" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm">
+				<EntityType Name="EntryExit">
+					<Key>
+						<PropertyRef Name="EntryExitId" />
+					</Key>
+					<Property Name="EntryExitId" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+					<Property Name="VehicleId" Type="Int32" Nullable="false" />
+					<Property Name="SpotId" Type="Int32" Nullable="false" />
+					<Property Name="EntryTime" Type="DateTime" Nullable="false" Precision="3" />
+					<Property Name="ExitTime" Type="DateTime" Precision="3" />
+					<Property Name="HourlyRate" Type="Decimal" Precision="18" Scale="2" Nullable="false" />
+					<Property Name="TotalFee" Type="Decimal" Precision="18" Scale="2" />
+					<Property Name="IsCompleted" Type="Boolean" Nullable="false" />
+					<NavigationProperty Name="ParkingSpot" Relationship="Self.FK_dbo_EntryExits_dbo_ParkingSpots_SpotId" FromRole="EntryExits" ToRole="ParkingSpots" />
+					<NavigationProperty Name="Vehicle" Relationship="Self.FK_dbo_EntryExits_dbo_Vehicles_VehicleId" FromRole="EntryExits" ToRole="Vehicles" />
+				</EntityType>
+				<EntityType Name="Floor">
+					<Key>
+						<PropertyRef Name="FloorId" />
+					</Key>
+					<Property Name="FloorId" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+					<Property Name="FloorName" Type="String" MaxLength="50" FixedLength="false" Unicode="true" Nullable="false" />
+					<Property Name="Capacity" Type="Int32" Nullable="false" />
+					<Property Name="Description" Type="String" MaxLength="200" FixedLength="false" Unicode="true" />
+					<NavigationProperty Name="ParkingSpots" Relationship="Self.FK_dbo_ParkingSpots_dbo_Floors_FloorId" FromRole="Floors" ToRole="ParkingSpots" />
+				</EntityType>
+				<EntityType Name="ParkingSpot">
+					<Key>
+						<PropertyRef Name="SpotId" />
+					</Key>
+					<Property Name="SpotId" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+					<Property Name="SpotCode" Type="String" MaxLength="20" FixedLength="false" Unicode="true" Nullable="false" />
+					<Property Name="SpotType" Type="String" MaxLength="30" FixedLength="false" Unicode="true" Nullable="false" />
+					<Property Name="IsOccupied" Type="Boolean" Nullable="false" />
+					<Property Name="FloorId" Type="Int32" Nullable="false" />
+					<NavigationProperty Name="EntryExits" Relationship="Self.FK_dbo_EntryExits_dbo_ParkingSpots_SpotId" FromRole="ParkingSpots" ToRole="EntryExits" />
+					<NavigationProperty Name="Floor" Relationship="Self.FK_dbo_ParkingSpots_dbo_Floors_FloorId" FromRole="ParkingSpots" ToRole="Floors" />
+				</EntityType>
+				<EntityType Name="Subscription">
+					<Key>
+						<PropertyRef Name="Id" />
+					</Key>
+					<Property Name="Id" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+					<Property Name="VehicleId" Type="Int32" Nullable="false" />
+					<Property Name="PlanType" Type="String" MaxLength="Max" FixedLength="false" Unicode="true" Nullable="false" />
+					<Property Name="StartTime" Type="DateTime" Nullable="false" Precision="3" />
+					<Property Name="EndTime" Type="DateTime" Nullable="false" Precision="3" />
+					<Property Name="Price" Type="Decimal" Precision="18" Scale="2" Nullable="false" />
+					<Property Name="Status" Type="String" MaxLength="Max" FixedLength="false" Unicode="true" />
+					<NavigationProperty Name="Vehicle" Relationship="Self.FK_dbo_Subscriptions_dbo_Vehicles_VehicleId" FromRole="Subscriptions" ToRole="Vehicles" />
+				</EntityType>
+				<EntityType Name="User">
+					<Key>
+						<PropertyRef Name="Id" />
+					</Key>
+					<Property Name="Id" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+					<Property Name="Username" Type="String" MaxLength="30" FixedLength="false" Unicode="true" Nullable="false" />
+					<Property Name="Password" Type="String" MaxLength="30" FixedLength="false" Unicode="true" Nullable="false" />
+					<Property Name="Role" Type="String" MaxLength="Max" FixedLength="false" Unicode="true" Nullable="false" />
+					<Property Name="Email" Type="String" MaxLength="100" FixedLength="false" Unicode="true" />
+				</EntityType>
+				<EntityType Name="Vehicle">
+					<Key>
+						<PropertyRef Name="Id" />
+					</Key>
+					<Property Name="Id" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+					<Property Name="LicensePlate" Type="String" MaxLength="15" FixedLength="false" Unicode="true" Nullable="false" />
+					<Property Name="OwnerName" Type="String" MaxLength="30" FixedLength="false" Unicode="true" Nullable="false" />
+					<Property Name="PhoneNumber" Type="String" MaxLength="20" FixedLength="false" Unicode="true" Nullable="false" />
+					<Property Name="VehicleType" Type="String" MaxLength="Max" FixedLength="false" Unicode="true" Nullable="false" />
+					<NavigationProperty Name="EntryExits" Relationship="Self.FK_dbo_EntryExits_dbo_Vehicles_VehicleId" FromRole="Vehicles" ToRole="EntryExits" />
+					<NavigationProperty Name="Subscriptions" Relationship="Self.FK_dbo_Subscriptions_dbo_Vehicles_VehicleId" FromRole="Vehicles" ToRole="Subscriptions" />
+				</EntityType>
+				<Association Name="FK_dbo_EntryExits_dbo_ParkingSpots_SpotId">
+					<End Role="ParkingSpots" Type="Self.ParkingSpot" Multiplicity="1">
+					</End>
+					<End Role="EntryExits" Type="Self.EntryExit" Multiplicity="*" />
+					<ReferentialConstraint>
+						<Principal Role="ParkingSpots">
+							<PropertyRef Name="SpotId" />
+						</Principal>
+						<Dependent Role="EntryExits">
+							<PropertyRef Name="SpotId" />
+						</Dependent>
+					</ReferentialConstraint>
+				</Association>
+				<Association Name="FK_dbo_EntryExits_dbo_Vehicles_VehicleId">
+					<End Role="Vehicles" Type="Self.Vehicle" Multiplicity="1">
+					</End>
+					<End Role="EntryExits" Type="Self.EntryExit" Multiplicity="*" />
+					<ReferentialConstraint>
+						<Principal Role="Vehicles">
+							<PropertyRef Name="Id" />
+						</Principal>
+						<Dependent Role="EntryExits">
+							<PropertyRef Name="VehicleId" />
+						</Dependent>
+					</ReferentialConstraint>
+				</Association>
+				<Association Name="FK_dbo_ParkingSpots_dbo_Floors_FloorId">
+					<End Role="Floors" Type="Self.Floor" Multiplicity="1">
+						<OnDelete Action="Cascade" />
+					</End>
+					<End Role="ParkingSpots" Type="Self.ParkingSpot" Multiplicity="*" />
+					<ReferentialConstraint>
+						<Principal Role="Floors">
+							<PropertyRef Name="FloorId" />
+						</Principal>
+						<Dependent Role="ParkingSpots">
+							<PropertyRef Name="FloorId" />
+						</Dependent>
+					</ReferentialConstraint>
+				</Association>
+				<Association Name="FK_dbo_Subscriptions_dbo_Vehicles_VehicleId">
+					<End Role="Vehicles" Type="Self.Vehicle" Multiplicity="1">
+						<OnDelete Action="Cascade" />
+					</End>
+					<End Role="Subscriptions" Type="Self.Subscription" Multiplicity="*" />
+					<ReferentialConstraint>
+						<Principal Role="Vehicles">
+							<PropertyRef Name="Id" />
+						</Principal>
+						<Dependent Role="Subscriptions">
+							<PropertyRef Name="VehicleId" />
+						</Dependent>
+					</ReferentialConstraint>
+				</Association>
+				<EntityContainer Name="ParkingAreaEntities" annotation:LazyLoadingEnabled="true">
+					<EntitySet Name="EntryExits" EntityType="Self.EntryExit" />
+					<EntitySet Name="Floors" EntityType="Self.Floor" />
+					<EntitySet Name="ParkingSpots" EntityType="Self.ParkingSpot" />
+					<EntitySet Name="Subscriptions" EntityType="Self.Subscription" />
+					<EntitySet Name="Users" EntityType="Self.User" />
+					<EntitySet Name="Vehicles" EntityType="Self.Vehicle" />
+					<AssociationSet Name="FK_dbo_EntryExits_dbo_ParkingSpots_SpotId" Association="Self.FK_dbo_EntryExits_dbo_ParkingSpots_SpotId">
+						<End Role="ParkingSpots" EntitySet="ParkingSpots" />
+						<End Role="EntryExits" EntitySet="EntryExits" />
+					</AssociationSet>
+					<AssociationSet Name="FK_dbo_EntryExits_dbo_Vehicles_VehicleId" Association="Self.FK_dbo_EntryExits_dbo_Vehicles_VehicleId">
+						<End Role="Vehicles" EntitySet="Vehicles" />
+						<End Role="EntryExits" EntitySet="EntryExits" />
+					</AssociationSet>
+					<AssociationSet Name="FK_dbo_ParkingSpots_dbo_Floors_FloorId" Association="Self.FK_dbo_ParkingSpots_dbo_Floors_FloorId">
+						<End Role="Floors" EntitySet="Floors" />
+						<End Role="ParkingSpots" EntitySet="ParkingSpots" />
+					</AssociationSet>
+					<AssociationSet Name="FK_dbo_Subscriptions_dbo_Vehicles_VehicleId" Association="Self.FK_dbo_Subscriptions_dbo_Vehicles_VehicleId">
+						<End Role="Vehicles" EntitySet="Vehicles" />
+						<End Role="Subscriptions" EntitySet="Subscriptions" />
+					</AssociationSet>
+				</EntityContainer>
+			</Schema>
+		</edmx:ConceptualModels>
+		<!-- C-S mapping content -->
+		<edmx:Mappings>
+			<Mapping Space="C-S" xmlns="http://schemas.microsoft.com/ado/2009/11/mapping/cs">
+				<EntityContainerMapping StorageEntityContainer="ParkingAreaModelStoreContainer" CdmEntityContainer="ParkingAreaEntities">
+					<EntitySetMapping Name="EntryExits">
+						<EntityTypeMapping TypeName="ParkingAreaModel.EntryExit">
+							<MappingFragment StoreEntitySet="EntryExits">
+								<ScalarProperty Name="EntryExitId" ColumnName="EntryExitId" />
+								<ScalarProperty Name="VehicleId" ColumnName="VehicleId" />
+								<ScalarProperty Name="SpotId" ColumnName="SpotId" />
+								<ScalarProperty Name="EntryTime" ColumnName="EntryTime" />
+								<ScalarProperty Name="ExitTime" ColumnName="ExitTime" />
+								<ScalarProperty Name="HourlyRate" ColumnName="HourlyRate" />
+								<ScalarProperty Name="TotalFee" ColumnName="TotalFee" />
+								<ScalarProperty Name="IsCompleted" ColumnName="IsCompleted" />
+							</MappingFragment>
+						</EntityTypeMapping>
+					</EntitySetMapping>
+					<EntitySetMapping Name="Floors">
+						<EntityTypeMapping TypeName="ParkingAreaModel.Floor">
+							<MappingFragment StoreEntitySet="Floors">
+								<ScalarProperty Name="FloorId" ColumnName="FloorId" />
+								<ScalarProperty Name="FloorName" ColumnName="FloorName" />
+								<ScalarProperty Name="Capacity" ColumnName="Capacity" />
+								<ScalarProperty Name="Description" ColumnName="Description" />
+							</MappingFragment>
+						</EntityTypeMapping>
+					</EntitySetMapping>
+					<EntitySetMapping Name="ParkingSpots">
+						<EntityTypeMapping TypeName="ParkingAreaModel.ParkingSpot">
+							<MappingFragment StoreEntitySet="ParkingSpots">
+								<ScalarProperty Name="SpotId" ColumnName="SpotId" />
+								<ScalarProperty Name="SpotCode" ColumnName="SpotCode" />
+								<ScalarProperty Name="SpotType" ColumnName="SpotType" />
+								<ScalarProperty Name="IsOccupied" ColumnName="IsOccupied" />
+								<ScalarProperty Name="FloorId" ColumnName="FloorId" />
+							</MappingFragment>
+						</EntityTypeMapping>
+					</EntitySetMapping>
+					<EntitySetMapping Name="Subscriptions">
+						<EntityTypeMapping TypeName="ParkingAreaModel.Subscription">
+							<MappingFragment StoreEntitySet="Subscriptions">
+								<ScalarProperty Name="Id" ColumnName="Id" />
+								<ScalarProperty Name="VehicleId" ColumnName="VehicleId" />
+								<ScalarProperty Name="PlanType" ColumnName="PlanType" />
+								<ScalarProperty Name="StartTime" ColumnName="StartTime" />
+								<ScalarProperty Name="EndTime" ColumnName="EndTime" />
+								<ScalarProperty Name="Price" ColumnName="Price" />
+								<ScalarProperty Name="Status" ColumnName="Status" />
+							</MappingFragment>
+						</EntityTypeMapping>
+					</EntitySetMapping>
+					<EntitySetMapping Name="Users">
+						<EntityTypeMapping TypeName="ParkingAreaModel.User">
+							<MappingFragment StoreEntitySet="Users">
+								<ScalarProperty Name="Id" ColumnName="Id" />
+								<ScalarProperty Name="Username" ColumnName="Username" />
+								<ScalarProperty Name="Password" ColumnName="Password" />
+								<ScalarProperty Name="Role" ColumnName="Role" />
+								<ScalarProperty Name="Email" ColumnName="Email" />
+							</MappingFragment>
+						</EntityTypeMapping>
+					</EntitySetMapping>
+					<EntitySetMapping Name="Vehicles">
+						<EntityTypeMapping TypeName="ParkingAreaModel.Vehicle">
+							<MappingFragment StoreEntitySet="Vehicles">
+								<ScalarProperty Name="Id" ColumnName="Id" />
+								<ScalarProperty Name="LicensePlate" ColumnName="LicensePlate" />
+								<ScalarProperty Name="OwnerName" ColumnName="OwnerName" />
+								<ScalarProperty Name="PhoneNumber" ColumnName="PhoneNumber" />
+								<ScalarProperty Name="VehicleType" ColumnName="VehicleType" />
+							</MappingFragment>
+						</EntityTypeMapping>
+					</EntitySetMapping>
+				</EntityContainerMapping>
+			</Mapping>
+		</edmx:Mappings>
+	</edmx:Runtime>
+	<!-- EF Designer content (DO NOT EDIT MANUALLY BELOW HERE) -->
+	<Designer xmlns="http://schemas.microsoft.com/ado/2009/11/edmx">
+		<Connection>
+			<DesignerInfoPropertySet>
+				<DesignerProperty Name="MetadataArtifactProcessing" Value="EmbedInOutputAssembly" />
+			</DesignerInfoPropertySet>
+		</Connection>
+		<Options>
+			<DesignerInfoPropertySet>
+				<DesignerProperty Name="ValidateOnBuild" Value="true" />
+				<DesignerProperty Name="EnablePluralization" Value="true" />
+				<DesignerProperty Name="IncludeForeignKeysInModel" Value="true" />
+				<DesignerProperty Name="UseLegacyProvider" Value="false" />
+				<DesignerProperty Name="CodeGenerationStrategy" Value="None" />
+			</DesignerInfoPropertySet>
+		</Options>
+		<!-- Diagram content (shape and connector positions) -->
+		<Diagrams></Diagrams>
+	</Designer>
+</edmx:Edmx>
